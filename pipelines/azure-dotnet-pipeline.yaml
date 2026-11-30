@@ -42,9 +42,10 @@ steps:
       publishTestResults: true
 
   - task: Bash@3
-    displayName: Check NuGet vulnerabilities
+    displayName: "Check NuGet vulnerabilities"
     inputs:
       targetType: "inline"
+      projects: "foresterService/*"
       script: |
         dotnet list package --vulnerable --include-transitive 2>&1 | tee build.log
         echo "Analyze dotnet list package command log output..."
