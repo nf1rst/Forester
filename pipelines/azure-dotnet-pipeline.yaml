@@ -65,7 +65,3 @@ steps:
   - script: docker build -t forester-service:test .
     workingDirectory: $(workDir)
     displayName: "Docker build (only testing)"
-
-  - task: PublishPipelineArtifact@1
-    displayName: "Publish vulnerability report"
-    condition: su
