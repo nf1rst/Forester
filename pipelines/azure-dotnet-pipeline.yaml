@@ -1,0 +1,52 @@
+name: forester-service-ci-$(Date:yyyMMdd)
+
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include:
+      - foresterService/*
+      - pipelines/*
+
+pool:
+  vmImage: "ubuntu-22.04"
+
+variables:
+  workDir: foresterService
+  solution: "foresterService/*.slnx"
+  buildConfiguration: Release
+  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - task: UseDotNet@2
+    displayName: "Use .NET 8 SDK"
+    inputs:
+      packageType: sdk
+      version: "8.x"
+
+  - script: dotnet restore $(solution)
+    displayName: "Restore solution"
+
+  - script: dotnet build $(solution) -c $(buildConfiguration) --no-restore
+    displayName: "Build solution"
+
+  - task: DotNetCoreCLI@2
+    displayName: "Unit tests"
+    inputs:
+      command: test
+      project: $(solution)
+      arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
+      publishTestResults: true
+
+  - task: PublishCodeCoverageResults@2
+    displayName: "Publish coverage"
+    condition: suceedOrFailed()
+    inputs:
+      summaryFileLocation: $(Agent.TempDirectory)/**/coverage.cobertura.xml
+
+  - script: docker build -t forester-service:test .
+    workingDirectory: $(workDir)
+    displayName: "Docker build (only testing)"
