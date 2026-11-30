@@ -1,4 +1,4 @@
-name: forester-service-ci-$(Date:yyyMMdd)
+name: forester-service-ci-$(Date:yyyyMMdd)
 
 trigger:
   branches:
@@ -56,6 +56,14 @@ steps:
       predefinedconfigfile: "GitleaksUdmCombo.toml"
       reportformat: "sarif"
 
+  - task: Cache@2
+    displayName: "Cache NuGet packages"
+    inputs:
+      key: 'nuget | "$(Agent.OS)" | **/packages.lock.json'
+      restoreKeys: |
+        nuget | "$(Agent.OS)"
+      path: "$(NUGET_PACKAGES)"
+
   - task: PublishCodeCoverageResults@2
     displayName: "Publish coverage"
     condition: succeededOrFailed()
@@ -65,3 +73,12 @@ steps:
   - script: docker build -t forester-service:test .
     workingDirectory: $(workDir)
     displayName: "Docker build (only testing)"
+
+  - script: dotnet publish foresterService/Forester.API/Forester.API.csproj -c $(buildConfiguration) --no-build -o $(Build.ArtifactStagingDirectory)/publish
+    displayName: "Publish"
+
+  - task: PublishPipelineArtifact@1
+    displayName: "Publish artifact"
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)/publish
+      artifact: forester-publish
