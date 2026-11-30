@@ -65,9 +65,10 @@ public class LogServiceTest
     [Fact]
     public async Task GetAllLogsByUser_ShouldReturnEmptyListWhenNoLogs()
     {
-        uow.Setup(u => u.Logs.GetAllLogsByUserUsername("nobody")).ReturnsAsync(new List<Log>());
+        uow.Setup(u => u.Logs.GetAllLogsByUserUsername(username)).ReturnsAsync(new List<Log>());
         var result = await logService.GetAllLogsByUserUsername(username);
         Assert.Empty(result);
+
     }
     [Fact]
     public async Task GetAllLogsByUser_ShouldCallRepositoryOnce_WithGivenUsername()

@@ -1,12 +1,12 @@
-name: forester-service-ci-$(Date:yyyMMdd)
+name: forester-service-ci-$(Date:yyyyMMdd)
 
 trigger:
   branches:
     include: [main]
   paths:
     include:
-      - foresterService/*
-      - pipelines/*
+      - foresterService/**
+      - pipelines/**
 
 pool:
   vmImage: "ubuntu-22.04"
@@ -22,10 +22,10 @@ steps:
     fetchDepth: 0
 
   - task: UseDotNet@2
-    displayName: "Use .NET 8 SDK"
+    displayName: "Use .NET 10 SDK"
     inputs:
       packageType: sdk
-      version: "8.x"
+      version: "10.x"
 
   - script: dotnet restore $(solution)
     displayName: "Restore solution"
@@ -37,16 +37,48 @@ steps:
     displayName: "Unit tests"
     inputs:
       command: test
-      project: $(solution)
+      projects: "foresterService/Forester.TESTS/Forester.TESTS.csproj"
       arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
       publishTestResults: true
 
+  - script: |
+      dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+      if grep -E "High|Critical" vulnerable.txt; then
+        echo "##vso[task.logissue type=error]High/Critical vulnerable packages found"
+        exit 1
+      fi
+    displayName: "List vulnerable packages"
+
+  - task: Gitleaks@3
+    inputs:
+      scanlocation: "$(Build.SourcesDirectory)"
+      configtype: "predefined"
+      predefinedconfigfile: "GitleaksUdmCombo.toml"
+      reportformat: "sarif"
+
+  - task: Cache@2
+    displayName: "Cache NuGet packages"
+    inputs:
+      key: 'nuget | "$(Agent.OS)" | **/packages.lock.json'
+      restoreKeys: |
+        nuget | "$(Agent.OS)"
+      path: "$(NUGET_PACKAGES)"
+
   - task: PublishCodeCoverageResults@2
     displayName: "Publish coverage"
-    condition: succeedOrFailed()
+    condition: succeededOrFailed()
     inputs:
       summaryFileLocation: $(Agent.TempDirectory)/**/coverage.cobertura.xml
 
   - script: docker build -t forester-service:test .
     workingDirectory: $(workDir)
     displayName: "Docker build (only testing)"
+
+  - script: dotnet publish foresterService/Forester.API/Forester.API.csproj -c $(buildConfiguration) --no-build -o $(Build.ArtifactStagingDirectory)/publish
+    displayName: "Publish"
+
+  - task: PublishPipelineArtifact@1
+    displayName: "Publish artifact"
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)/publish
+      artifact: forester-publish
