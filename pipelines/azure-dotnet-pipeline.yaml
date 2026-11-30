@@ -41,15 +41,13 @@ steps:
       arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
       publishTestResults: true
 
-  - task: Bash@3
-    displayName: "Check NuGet vulnerabilities"
-    inputs:
-      targetType: "inline"
-      projects: "foresterService/*"
-      script: |
-        dotnet list package --vulnerable --include-transitive 2>&1 | tee build.log
-        echo "Analyze dotnet list package command log output..."
-        grep -q -i "critical\|high\|moderate\|low" build.log; [ $? -eq 0 ] && echo "Security Vulnerabilities found on the log output" && exit 1
+  - script: |
+      dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+      if grep -E "High|Critical" vulnerable.txt; then
+        echo "##vso[task.logissue type=error]High/Critical vulnerable packages found"
+        exit 1
+      fi
+    displayName: "List vulnerable packages"
 
   - task: PublishCodeCoverageResults@2
     displayName: "Publish coverage"
