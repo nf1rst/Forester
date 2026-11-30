@@ -49,6 +49,13 @@ steps:
       fi
     displayName: "List vulnerable packages"
 
+  - task: Gitleaks@3
+    inputs:
+      scanlocation: "$(workDir)"
+      configtype: "predefined"
+      predefinedconfigfile: "GitleaksUdmCombo.toml"
+      reportformat: "sarif"
+
   - task: PublishCodeCoverageResults@2
     displayName: "Publish coverage"
     condition: succeededOrFailed()
@@ -58,3 +65,7 @@ steps:
   - script: docker build -t forester-service:test .
     workingDirectory: $(workDir)
     displayName: "Docker build (only testing)"
+
+  - task: PublishPipelineArtifact@1
+    displayName: "Publish vulnerability report"
+    condition: su
