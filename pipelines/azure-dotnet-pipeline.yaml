@@ -43,7 +43,7 @@ steps:
 
   - task: PublishCodeCoverageResults@2
     displayName: "Publish coverage"
-    condition: suceedOrFailed()
+    condition: succeedOrFailed()
     inputs:
       summaryFileLocation: $(Agent.TempDirectory)/**/coverage.cobertura.xml
 
