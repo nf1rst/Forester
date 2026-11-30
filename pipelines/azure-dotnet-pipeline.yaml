@@ -37,7 +37,7 @@ steps:
     displayName: "Unit tests"
     inputs:
       command: test
-      project: "foresterService/Forester.TESTS/Forester.TESTS.csproj"
+      projects: "foresterService/Forester.TESTS/Forester.TESTS.csproj"
       arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
       publishTestResults: true
 
