@@ -68,3 +68,4 @@ Thumbs.db
 /keys
 
 foresterService/Forester.API/keys/*
+forester-data/*
