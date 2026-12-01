@@ -18,6 +18,12 @@ steps:
   - checkout: self
     fetchDepth: 0
 
+  - task: UsePythonVersion@0
+    displayName: "Use Python 3.12"
+    inputs:
+      versionSpec: "3.12"
+      addToPath: true
+
   - task: Gitleaks@3
     inputs:
       scanlocation: "$(Build.SourcesDirectory)/mlService"
