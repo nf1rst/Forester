@@ -35,7 +35,7 @@ steps:
       python -m pytest $(workDir)/tests/
     displayName: "Run pytests"
 
-  - script: pip-audit
+  - script: pip-audit $(workDir)
     displayName: "Package vulnerability scan"
 
   - script: docker build -t forester-ml:test .
