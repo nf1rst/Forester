@@ -56,7 +56,7 @@ steps:
 
   - script: |
       mkdir -p $(Build.ArtifactStagingDirectory)/ml-reports
-      pip-audit -r mlService/requirements.txt -f json -o $(Build.ArtifactStagingDirectory)/ml-reports/pip-audit.jsom
+      pip-audit -r mlService/requirements.txt -f json -o $(Build.ArtifactStagingDirectory)/ml-reports/pip-audit.json
     displayName: "Package vulnerability scan"
 
   - task: PublishPipelineArtifact@1
