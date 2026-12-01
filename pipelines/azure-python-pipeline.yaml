@@ -1,0 +1,43 @@
+name: forester-mlService-CI-${Date:yyyyMMdd}
+
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include:
+      - mlService/**
+      - pipelines/**
+
+pool:
+  vmImage: "ubuntu-22.04"
+
+variables:
+  workDir: mlService
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - task: Gitleaks@3
+    inputs:
+      scanlocation: "$(Build.SourcesDirectory)"
+      configtype: "predefined"
+      predefinedconfigfile: "GitleaksUdmCombo.toml"
+      reportformat: "sarif"
+
+  - script: |
+      python -m pip install --upgrade pip
+      pip install pytest pytest-azurepipelines
+      pip install -e .
+    displayName: "Install dependencies"
+
+  - script: |
+      python -m pytest tests/
+    displayName: "Run pytests"
+
+  - script: pip-audit
+    displayName: "Package vulnerability scan"
+
+  - script: docker build -t forester-ml:test .
+    workdingDirectory: $(workDir)
+    displayName: "Docker build (only testing)"
