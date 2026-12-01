@@ -28,8 +28,7 @@ steps:
 
   - script: |
       python -m pip install --upgrade pip
-      pip install pytest pytest-azurepipelines
-      pip install -e .
+      pip install -r mlService/requirements.txt pytest pytest-azurepipelines
     displayName: "Install dependencies"
 
   - script: |
