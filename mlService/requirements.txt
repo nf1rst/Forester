@@ -4,5 +4,7 @@ fastapi
 uvicorn[standard]
 mlflow==3.17.2
 pathlib
+filelock>=4.2.1
+pillow>=13.0.0
 pytest==9.2.0
 pip-audit
