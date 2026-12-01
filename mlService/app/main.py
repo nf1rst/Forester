@@ -3,6 +3,7 @@ import os
 import mlflow.sklearn
 from fastapi import FastAPI, HTTPException
 from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 from pydantic import BaseModel
 
 app = FastAPI()
@@ -17,8 +18,8 @@ model_name_alias = "No model loaded yet"
 
 try:
     model = mlflow.sklearn.load_model(f"models:/{NAME}@champion")
-except Exception as e:
-    print("No champion model found: {e}")
+except MlflowException as e:
+    print(f"No champion model found: {e}")
 
 
 def load_champion():
@@ -28,7 +29,7 @@ def load_champion():
         client = MlflowClient()
         version = client.get_model_version_by_alias(NAME, "champion")
         model_name_alias = f"{NAME}/ v{version.version} (champion)"
-    except Exception as e:
+    except MlflowException:
         crown_first_champion()
 
 
@@ -44,7 +45,7 @@ def crown_first_champion():
 
         model = mlflow.sklearn.load_model(f"models:/{NAME}@champion")
         model_name_alias = f"{NAME} /v{latest_version.version} (champion)"
-    except Exception as e:
+    except MlflowException as e:
         print(f"WARNING: Something went wrong in the crown_first_champion mehtod: {e}")
 
 

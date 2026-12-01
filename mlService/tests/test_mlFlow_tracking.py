@@ -1,14 +1,10 @@
-from unittest.mock import patch
-from unittest.mock import call
+from unittest.mock import call, patch
 
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import accuracy_score, f1_score
 
 from app import train
-
-from sklearn.metrics import f1_score
-from sklearn.metrics import accuracy_score
 
 
 def test_mlflow_configuration(monkeypatch):
@@ -22,16 +18,16 @@ def make_data():
     rng = np.random.default_rng(0)
     X = rng.random((40, 4))
     y = rng.integers(0, 2, 40)
-    return dict(
-        X_train=X,
-        y_train=y,
-        X_test=X,
-        y_test=y,
-        X_train_scaled=X,
-        X_test_scaled=X,
-        X_train_knn=X,
-        y_train_knn=y,
-    )
+    return {
+        "X_train": X,
+        "y_train": y,
+        "X_test": X,
+        "y_test": y,
+        "X_train_scaled": X,
+        "X_test_scaled": X,
+        "X_train_knn": X,
+        "y_train_knn": y,
+    }
 
 
 @patch("app.train.mlflow")

@@ -1,11 +1,7 @@
-import pytest
-import mlflow
-import os
-import pandas as pd
 from unittest.mock import MagicMock
-from mlflow import MlflowClient
-from unittest.mock import patch
+
 from mlflow.exceptions import MlflowException
+
 from app.promote import promote_latest_version
 
 

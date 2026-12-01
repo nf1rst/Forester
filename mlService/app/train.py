@@ -33,16 +33,16 @@ def process_data(data: DataFrame):
     X_train_knn, _, y_train_knn, _ = train_test_split(
         X_train_scaled, y_train, train_size=30000, random_state=42, stratify=y_train
     )
-    return dict(
-        X_train=X_train,
-        y_train=y_train,
-        X_test=X_test,
-        y_test=y_test,
-        X_train_scaled=X_train_scaled,
-        X_test_scaled=X_test_scaled,
-        X_train_knn=X_train_knn,
-        y_train_knn=y_train_knn,
-    )
+    return {
+        "X_train": X_train,
+        "y_train": y_train,
+        "X_test": X_test,
+        "y_test": y_test,
+        "X_train_scaled": X_train_scaled,
+        "X_test_scaled": X_test_scaled,
+        "X_train_knn": X_train_knn,
+        "y_train_knn": y_train_knn,
+    }
 
 
 def train_model(
