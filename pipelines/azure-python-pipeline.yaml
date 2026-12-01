@@ -39,5 +39,5 @@ steps:
     displayName: "Package vulnerability scan"
 
   - script: docker build -t forester-ml:test .
-    workdingDirectory: $(workDir)
+    workingDirectory: $(workDir)
     displayName: "Docker build (only testing)"
