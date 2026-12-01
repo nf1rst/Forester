@@ -18,7 +18,7 @@ azagent/
 secrets/
 devops-mlops/
 .vscode/
-
+/mlartifacts/*
 # ==========================================
 # C# / .NET Services (Blazor, Binaries)
 # ==========================================
@@ -65,7 +65,5 @@ artifacts/
 ehthumbs.db
 Thumbs.db
 
-/keys
 
-foresterService/Forester.API/keys/*
-forester-data/*
+key*.xml
