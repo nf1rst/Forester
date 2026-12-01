@@ -1,4 +1,4 @@
-name: forester-mlService-CI-${Date:yyyyMMdd}
+name: forester-mlService-CI-$(Date:yyyyMMdd)
 
 trigger:
   branches:
@@ -13,6 +13,7 @@ pool:
 
 variables:
   workDir: mlService
+  PIP_CACHE_DIR: $(Pipeline.Workspace)/.pip
 
 steps:
   - checkout: self
@@ -24,6 +25,23 @@ steps:
       versionSpec: "3.12"
       addToPath: true
 
+  - task: Cache@2
+    displayName: "Cache pip packages"
+    inputs:
+      key: 'pip | "$(Agent.OS)" | $(workDir)/requirements.txt'
+      restoreKeys: |
+        pip | "$(Agent.OS)"
+      path: $(PIP_CACHE_DIR)
+
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r mlService/requirements.txt pytest pytest-azurepipelines
+    displayName: "Install dependencies"
+
+  - script: ruff check .
+    workingDirectory: $(workDir)
+    displayName: "Lint (ruff)"
+
   - task: Gitleaks@3
     inputs:
       scanlocation: "$(Build.SourcesDirectory)/mlService"
@@ -33,16 +51,20 @@ steps:
       reportformat: "sarif"
 
   - script: |
-      python -m pip install --upgrade pip
-      pip install -r mlService/requirements.txt pytest pytest-azurepipelines
-    displayName: "Install dependencies"
-
-  - script: |
       python -m pytest $(workDir)/tests/
     displayName: "Run pytests"
 
-  - script: pip-audit -r mlService/requirements.txt
+  - script: |
+      mkdir -p $(Build.ArtifactStagingDirectory)/ml-reports
+      pip-audit -r mlService/requirements.txt -f json -o $(Build.ArtifactStagingDirectory)/ml-reports/pip-audit.jsom
     displayName: "Package vulnerability scan"
+
+  - task: PublishPipelineArtifact@1
+    displayName: "Publish reports"
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)/ml-reports
+      artifact: ml-reports-$(System.JobAttempt)
 
   - script: docker build -t forester-ml:test .
     workingDirectory: $(workDir)

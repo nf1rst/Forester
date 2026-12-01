@@ -8,3 +8,4 @@ filelock>=4.2.0
 pillow>=13.0.0
 pytest==9.2.0
 pip-audit
+ruff
