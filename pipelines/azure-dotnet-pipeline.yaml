@@ -52,6 +52,7 @@ steps:
   - task: Gitleaks@3
     inputs:
       scanlocation: "$(Build.SourcesDirectory)"
+      scanMode: "directory"
       configtype: "predefined"
       predefinedconfigfile: "GitleaksUdmCombo.toml"
       reportformat: "sarif"
