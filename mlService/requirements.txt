@@ -2,7 +2,7 @@ pandas
 scikit-learn 
 fastapi
 uvicorn[standard]
-mlflow==3.17.2
+mlflow>=3.18.0
 pathlib
 filelock>=4.2.0
 pillow>=13.0.0
