@@ -1,0 +1,84 @@
+name: release-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  branches:
+    include: [main]
+
+pr: none
+
+pool:
+  vmImage: ubuntu-22.04
+
+variables:
+  - group: forester-kv # Key Vault secrets: DOCKERHUB-USERNAME, DOCKERHUB-TOKEN
+  - name: forester.image
+    value: forester-service
+  - name: ml.image
+    value: ml-service
+
+steps:
+  - checkout: self
+    fetchDepth: 0 # GitVersion needs full history and all tags
+    persistCredentials: true # needed for "git push" of the tag
+
+  - task: gitversion/setup@3
+    displayName: Install GitVersion
+    inputs:
+      versionSpec: 5.x
+
+  - task: gitversion/execute@3
+    displayName: Calculate version
+    inputs:
+      useConfigFile: true
+      configFilePath: GitVersion.yml
+
+  - bash: |
+      VERSION="$(GitVersion.MajorMinorPatch)"
+      echo "Calculated version: $VERSION"
+      if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+        echo "Tag v$VERSION already exists, nothing new to release"
+        echo "##vso[task.setvariable variable=isNewVersion]false"
+      else
+        echo "##vso[task.setvariable variable=isNewVersion]true"
+        echo "##vso[build.updatebuildnumber]v$VERSION"
+      fi
+    displayName: Is this a new version?
+
+  # The same $(GitVersion.MajorMinorPatch) goes into the image tag and into APP_VERSION,
+  # which the Dockerfile uses for the .NET assembly version and the /version endpoint.
+  - bash: |
+      docker build \
+        --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch) \
+        -t $(forester.image):$(GitVersion.MajorMinorPatch) \
+        foresterService
+
+      docker build \
+        --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch) \
+        -t $(ml.image):$(GitVersion.MajorMinorPatch) \
+        mlService
+    displayName: Docker build (both services)
+    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
+
+  - bash: |
+      echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      for IMG in $(forester.image) $(ml.image); do
+        docker tag  $IMG:$(GitVersion.MajorMinorPatch) $DOCKERHUB_USERNAME/$IMG:$(GitVersion.MajorMinorPatch)
+        docker tag  $IMG:$(GitVersion.MajorMinorPatch) $DOCKERHUB_USERNAME/$IMG:latest
+        docker push $DOCKERHUB_USERNAME/$IMG:$(GitVersion.MajorMinorPatch)
+        docker push $DOCKERHUB_USERNAME/$IMG:latest
+      done
+      docker logout
+    displayName: Push images to Docker Hub
+    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
+    env:
+      DOCKERHUB_USERNAME: $(DOCKERHUB-USERNAME)
+      DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
+
+  # Last step: tag only if everything above succeeded
+  - bash: |
+      git config user.name  "Azure Pipelines"
+      git config user.email "pipelines@example.com"
+      git tag -a "v$(GitVersion.MajorMinorPatch)" -m "Release v$(GitVersion.MajorMinorPatch)"
+      git push origin "v$(GitVersion.MajorMinorPatch)"
+    displayName: Push git tag
+    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
