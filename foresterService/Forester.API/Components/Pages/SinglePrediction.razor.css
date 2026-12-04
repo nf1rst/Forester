@@ -1,0 +1,39 @@
+.page ::deep h2,
+.page ::deep h6 {
+    text-align: center;
+    margin-top: 1%;
+}
+
+.page ::deep .submit {
+    margin-top: 2%;
+    background-color: darkorange;
+    width: 50%;
+}
+
+.page ::deep .error-text {
+    color: red;
+}
+
+.page ::deep .input-container {
+    width: 60%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+
+.page ::deep .input-row {
+    width: 70%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.page ::deep .model-answer-area {
+    border: 1px solid orange;
+    width: 70%;
+    margin-left: auto;
+    margin-right: auto;
+}

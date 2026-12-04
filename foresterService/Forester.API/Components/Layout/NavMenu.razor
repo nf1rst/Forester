@@ -37,58 +37,6 @@
     </div>
 </AuthorizeView>
 
-<style>
-    .menu-bar {
-        display: flex;
-        justify-content: space-between;
-        background-color: rgb(35, 74, 25);
-        margin: 0;
-        padding: 0;
-        text-align: center;
-    }
-
-    .nav-bar {
-        width: 30%;
-    }
-
-    ul {
-        display: flex;
-        margin: 0;
-        padding: 0;
-        padding: 1%;
-    }
-
-    li {
-        padding: 1%;
-        list-style: none;
-        border-right: 2px double black;
-    }
-
-    a {
-        width: 20%;
-        text-decoration: none;
-        color: black;
-    }
-
-    .profile-bar {
-        width: 10%;
-        text-align: center;
-        align-content: center;
-        display: flex;
-    }
-
-    .profile-button {
-        width: 50%;
-    }
-
-    .logout-button {
-        background-color: rgb(168, 10, 10);
-        border-radius: 15px;
-        margin: 1%;
-        cursor: pointer;
-    }
-</style>
-
 @code {
     private async Task LogOutUserAsync()
     {

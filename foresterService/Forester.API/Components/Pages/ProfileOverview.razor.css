@@ -1,0 +1,66 @@
+.page ::deep h6,
+.page ::deep h2 {
+    text-align: center;
+    margin-top: 1%;
+}
+
+.page ::deep .quick-grid {
+    background-color: #1e1e1e;
+    width: 100%;
+    text-align: center;
+    table-layout: fixed;
+    font-size: 0.75rem;
+    color: darkgreen;
+}
+
+.page ::deep .quick-grid th,
+.page ::deep .quick-grid td {
+    text-align: center;
+    vertical-align: middle;
+    padding: 0.25rem;
+    overflow-wrap: anywhere;
+    align-items: center;
+}
+
+
+.page ::deep .quick-grid th.sortable-column,
+.page ::deep .quick-grid td.sortable-column,
+.page ::deep .quick-grid th.sortable-column .col-title {
+    color: limegreen;
+    text-align: center;
+}
+
+.page ::deep .quick-grid th.result-column,
+.page ::deep .quick-grid td.result-column {
+    color: orange;
+    align-items: center;
+}
+
+.page ::deep .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 1% 0;
+}
+
+.page ::deep .tab {
+    background: #1e1e1e;
+    color: white;
+    border: 1px solid orange;
+    padding: 6px 16px;
+}
+
+.page ::deep .tab.active {
+    background: darkorange;
+    color: black;
+}
+
+.page ::deep .quick-grid th .col-header-content,
+.page ::deep .quick-grid th .col-title,
+.page ::deep .quick-grid th button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    text-align: center;
+}

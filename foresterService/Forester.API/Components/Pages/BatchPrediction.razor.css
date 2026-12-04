@@ -1,0 +1,69 @@
+.page ::deep .prediction-result-column {
+    color: red;
+}
+
+.page ::deep .quick-grid {
+    word-wrap: break-word;
+}
+
+.page ::deep .upload-element::file-selector-button {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.page ::deep .upload-element {
+    background-color: #1e1e1e;
+    border-radius: 5px;
+    color: white;
+    height: 200px;
+    align-content: center;
+    margin-left: auto;
+    margin-right: auto;
+    display: block;
+    text-align: center;
+    align-items: center;
+}
+
+.page ::deep .result-display {
+    background-color: #1e1e1e;
+    width: 100%;
+    align-items: center;
+    text-align: center;
+    flex-direction: column;
+}
+
+.page ::deep .result-display table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.page ::deep .result-display th,
+.page ::deep .result-display td {
+    text-align: center;
+}
+
+.page ::deep .result-display td {
+    border-left: 1px solid orange;
+    border-right: 1px solid orange;
+}
+
+.page ::deep h6,
+.page ::deep h2 {
+    text-align: center;
+    margin-top: 1%;
+}
+
+.page ::deep .upload-area {
+    border: 1px solid orange;
+    width: 40%;
+    margin-left: auto;
+    margin-right: auto;
+    display: block;
+    text-align: center;
+}
+
+.page ::deep .submit {
+    background-color: darkgreen;
+    color: white;
+}
