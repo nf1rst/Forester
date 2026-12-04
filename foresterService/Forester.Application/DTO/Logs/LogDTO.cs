@@ -8,6 +8,7 @@ public class LogDTO
 {
     public string UserUsername { get; set; } = String.Empty;
     public DateTime TimeStamp { get; set; }
+    public string Text { get; set; } = String.Empty;
     public int Elevation { get; set; }
     public int Aspect { get; set; }
     public int Slope { get; set; }
