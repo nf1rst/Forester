@@ -11,9 +11,9 @@ pool:
 
 variables:
   - name: forester.image
-    value: forester-service
+    value: sandbox-forester-service
   - name: ml.image
-    value: ml-service
+    value: sandbox-ml-service
 
 steps:
   - checkout: self
