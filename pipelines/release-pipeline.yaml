@@ -10,7 +10,6 @@ pool:
   vmImage: ubuntu-22.04
 
 variables:
-  - group: forester-kv # Key Vault secrets: DOCKERHUB-USERNAME, DOCKERHUB-TOKEN
   - name: forester.image
     value: forester-service
   - name: ml.image
@@ -20,6 +19,13 @@ steps:
   - checkout: self
     fetchDepth: 0 # GitVersion needs full history and all tags
     persistCredentials: true # needed for "git push" of the tag
+
+  - task: AzureKeyVault@2
+    displayName: Fetch secrets from Key Vault
+    inputs:
+      azureSubscription: azure-forester
+      KeyVaultName: forester-secrets-kv
+      SecretsFilter: DOCKERHUB-USERNAME,DOCKERHUB-TOKEN
 
   - task: gitversion/setup@3
     displayName: Install GitVersion
