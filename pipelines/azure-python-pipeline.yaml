@@ -9,7 +9,7 @@ trigger:
       - pipelines/**
 
 pool:
-  vmImage: "ubuntu-22.04"
+  name: Default
 
 variables:
   workDir: mlService
