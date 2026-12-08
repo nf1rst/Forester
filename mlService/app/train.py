@@ -6,10 +6,11 @@ import mlflow.sklearn
 import pandas as pd
 from pandas import DataFrame
 from sklearn.base import BaseEstimator
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 
@@ -26,38 +27,27 @@ def process_data(data: DataFrame):
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    scaler = StandardScaler()
-    X_train_scaled = scaler.fit_transform(X_train)
-    X_test_scaled = scaler.transform(X_test)
-
     X_train_knn, _, y_train_knn, _ = train_test_split(
-        X_train_scaled, y_train, train_size=30000, random_state=42, stratify=y_train
+        X_train, y_train, train_size=30000, random_state=42, stratify=y_train
     )
     return {
         "X_train": X_train,
         "y_train": y_train,
         "X_test": X_test,
         "y_test": y_test,
-        "X_train_scaled": X_train_scaled,
-        "X_test_scaled": X_test_scaled,
         "X_train_knn": X_train_knn,
         "y_train_knn": y_train_knn,
     }
 
 
-def train_model(
-    name: str, model: BaseEstimator, use_scaled_set: bool, use_knn_subset: bool, d
-):
-    trusted_types = None
+def train_model(name: str, model: BaseEstimator, use_knn_subset: bool, d):
     if use_knn_subset:
         X_tr, y_tr = d["X_train_knn"], d["y_train_knn"]
-    elif use_scaled_set:  # not a tree based model
-        X_tr, y_tr = d["X_train_scaled"], d["y_train"]
     else:
         X_tr, y_tr = d["X_train"], d["y_train"]
-        trusted_types = "sklearn.tree._tree.Tree"
 
-    X_te = d["X_test_scaled"] if use_scaled_set else d["X_test"]
+    X_te = d["X_test"]
+    trusted_types = ["sklearn.tree._tree.Tree"] if name.__contains__("Class") else None
 
     with mlflow.start_run(run_name=name):
         model.fit(X_tr, y_tr)
@@ -99,12 +89,21 @@ def main():
     models = [
         (
             "KNN",
-            KNeighborsClassifier(n_neighbors=5, weights="uniform", n_jobs=2),
-            True,
+            Pipeline(
+                [
+                    ("scaler", StandardScaler()),
+                    (
+                        "clf",
+                        KNeighborsClassifier(
+                            n_neighbors=5, weights="uniform", n_jobs=2
+                        ),
+                    ),
+                ]
+            ),
             True,
         ),
         (
-            "RFC",
+            "RFClass",
             RandomForestClassifier(
                 n_estimators=50,
                 max_depth=20,
@@ -113,13 +112,25 @@ def main():
                 random_state=42,
             ),
             False,
+        ),
+        (
+            "ETClass",
+            ExtraTreesClassifier(
+                n_estimators=60,
+                max_depth=None,  # depth is limited by max_leaf_nodes instead
+                max_leaf_nodes=20000,  # hard cap on tree size = predictable RAM
+                min_samples_leaf=2,
+                class_weight="balanced_subsample",
+                n_jobs=1,  # more jobs = more RAM at the same time
+                random_state=42,
+            ),
             False,
         ),
     ]
 
-    for name, model, use_scaled, use_knn in models:
+    for name, model, use_knn in models:
         print("Training model")
-        train_model(name, model, use_scaled, use_knn, d)
+        train_model(name, model, use_knn, d)
         print("Training finished")
 
 

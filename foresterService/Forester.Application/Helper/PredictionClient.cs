@@ -12,16 +12,18 @@ public class PredictionClient(HttpClient client)
     public async Task<int> PredictAsync(UserInput userInput)
     {
         var response = await client.PostAsJsonAsync("predict/single", userInput, Options);
-        int modelPredictionResult = await ParsePredictionResponse(response);
-        return modelPredictionResult;
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<SinglePredictionResponse>();
+        return body?.prediction ?? throw new InvalidOperationException("Empty prediction response");
     }
 
     public async Task<BatchPredictionResponse> PredictBatchAsync(List<UserInput> userInputs)
     {
-        var payload = new {instances=userInputs};
+        var payload = new { instances = userInputs };
         var response = await client.PostAsJsonAsync("predict/batch", payload, Options);
-        var result = await response.Content.ReadFromJsonAsync<BatchPredictionResponse>();
-        return result;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<BatchPredictionResponse>()
+            ?? throw new InvalidOperationException("Empty prediction response");
     }
 
     private async Task<int> ParsePredictionResponse(HttpResponseMessage response)
