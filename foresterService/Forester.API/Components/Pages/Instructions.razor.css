@@ -1,0 +1,57 @@
+.page h2,
+.page h3,
+.page h4 {
+    text-align: center;
+    margin-top: 1%;
+}
+
+.page .notification-area {
+    width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+    display: flex;
+    justify-content: space-evenly;
+}
+
+.page .notification-bubble {
+    width: 31%;
+    border: 1px solid darkorange;
+    padding: 0.5%;
+    text-align: justify;
+}
+
+.page .notification-title {
+    border-bottom: 1px solid orange;
+}
+
+.page .input-information {
+    margin: 1% auto 0 auto;
+    text-align: center;
+}
+
+.page .cover-list {
+    text-align: center;
+    width: 40%;
+    margin-left: auto;
+    margin-right: auto;
+    list-style: none;
+}
+
+.page .cover-list li,
+.page.input-list li {
+    border-left: 1px solid orange;
+    border-right: 1px solid orange;
+}
+
+.page .input-list {
+    list-style-type: circle;
+    width: 40%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+    list-style-position: inside;
+}
+
+.page .notification-bubble p {
+    margin: 0.5rem 0;
+}

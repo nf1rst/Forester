@@ -9,7 +9,7 @@ trigger:
       - pipelines/**
 
 pool:
-  vmImage: "ubuntu-22.04"
+  name: Default
 
 variables:
   workDir: mlService
@@ -19,11 +19,11 @@ steps:
   - checkout: self
     fetchDepth: 0
 
-  - task: UsePythonVersion@0
-    displayName: "Use Python 3.12"
-    inputs:
-      versionSpec: "3.12"
-      addToPath: true
+  - bash: |
+      python3 --version
+      python3 -m venv $(Agent.TempDirectory)/venv
+      echo "##vso[task.prependpath]$(Agent.TempDirectory)/venv/bin"
+    displayName: Create virtual environment
 
   - task: Cache@2
     displayName: "Cache pip packages"

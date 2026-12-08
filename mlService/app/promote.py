@@ -38,6 +38,12 @@ def promote_latest_version(client):
             print(f"Promoted version: {latest.version} to champion")
         elif latest_model_macro >= 0.80:
             client.set_registered_model_alias(NAME, "challanger", latest.version)
+            print(
+                f"Challanger detected: Challanger's macro-F1 ({latest_model_macro:.3f}) "
+                f"did not beat baseline ({champion_macro:.3f}) + 0.02 "
+                f"(Required: {champion_macro + 0.02:.3f})"
+                f" | Model has been promoted to challanger"
+            )
         else:
             print(
                 f"Quality gate failed: New macro-F1 ({latest_model_macro:.3f}) "

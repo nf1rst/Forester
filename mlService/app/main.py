@@ -16,37 +16,26 @@ mlflow.set_tracking_uri(tracking_uri)
 model = None
 model_name_alias = "No model loaded yet"
 
-try:
-    model = mlflow.sklearn.load_model(f"models:/{NAME}@champion")
-except MlflowException as e:
-    print(f"No champion model found: {e}")
-
 
 def load_champion():
     global model, model_name_alias
+    client = MlflowClient()
     try:
-        model = mlflow.sklearn.load_model(f"models:/{NAME}@champion")
-        client = MlflowClient()
+        try:
+            client.get_model_version_by_alias(NAME, "champion")
+        except MlflowException:
+            versions = client.get_model_versions(f"name={NAME}")
+            if not versions:
+                print("No trained models in the registry yet")
+                return
+            latest = max(versions, key=lambda v: int(v.version))
+            client.set_registered_model_alias(NAME, "champion", latest.version)
+
         version = client.get_model_version_by_alias(NAME, "champion")
-        model_name_alias = f"{NAME}/ v{version.version} (champion)"
-    except MlflowException:
-        crown_first_champion()
-
-
-def crown_first_champion():
-    global model, model_name_alias
-    try:
-        client = MlflowClient()
-        versions = client.search_model_versions(f"name='{NAME}'")
-
-        if versions:
-            latest_version = max(versions, key=lambda v: int(v.version))
-            client.set_registered_model_alias(NAME, "champion", latest_version.version)
-
         model = mlflow.sklearn.load_model(f"models:/{NAME}@champion")
-        model_name_alias = f"{NAME} /v{latest_version.version} (champion)"
-    except MlflowException as e:
-        print(f"WARNING: Something went wrong in the crown_first_champion mehtod: {e}")
+        model_name_alias = f"{NAME} v{version.version} (champion)"
+    except Exception as e:
+        print(f"WARNING: could not load the champion model: {e}")
 
 
 load_champion()

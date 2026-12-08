@@ -1,0 +1,55 @@
+.page {
+    min-height: 100vh;
+    padding: 0;
+    margin: 0;
+}
+
+.page ::deep h2 {
+    width: 10%;
+    margin: 1% auto 2% auto;
+    text-align: center;
+}
+
+.page ::deep .login-form {
+    background-color: rgb(19, 20, 19);
+    width: 30%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+    border-radius: 15px;
+    font-size: 1.5em;
+    padding: 5%;
+}
+
+.page ::deep label {
+    display: block;
+}
+
+.page ::deep input {
+    width: 70%;
+    height: 30px;
+    background-color: rgb(38, 41, 38);
+    border-bottom: 3px solid orange;
+    color: white;
+}
+
+.page ::deep .validation-message,
+.page ::deep .error-message {
+    color: red;
+}
+
+.page ::deep button {
+    display: block;
+    margin: 1.3% auto 0 auto;
+    width: 50%;
+    background-color: darkolivegreen;
+    height: 30px;
+    color: rgb(38, 41, 38);
+    font-family: 'Ubuntu Mono';
+    font-weight: bolder;
+}
+
+.page ::deep p a {
+    color: orange;
+    font-size: 1em;
+}

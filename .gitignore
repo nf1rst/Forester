@@ -67,3 +67,5 @@ Thumbs.db
 
 
 key*.xml
+
+.agent/*

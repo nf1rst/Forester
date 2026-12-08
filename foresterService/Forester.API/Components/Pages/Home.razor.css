@@ -1,0 +1,23 @@
+.page-home h1,
+.page-home h2,
+.page-home h3 {
+    text-align: center;
+    margin-top: 1%;
+}
+
+.page-home table,
+.page-home th,
+.page-home td {
+    margin-top: 5%;
+    background-color: black;
+    margin-left: auto;
+    margin-right: auto;
+    border: 2px double;
+    border-radius: 10px;
+    margin-bottom: 2%;
+}
+
+.page-home th,
+.page-home td {
+    padding: 1%;
+}

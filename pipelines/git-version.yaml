@@ -1,0 +1,11 @@
+mode: ContinuousDelivery
+tag-prefix: "[vV]"
+commit-message-incrementing: Enabled
+
+major-version-bump-message: '(?i)\bbreaking[ -]change\b'
+minor-version-bump-message: '(?i)\bfeat(ure)?\b'
+patch-version-bump-message: '(?i)\bfix(es|ed)?\b'
+
+branches:
+  main:
+    increment: None
