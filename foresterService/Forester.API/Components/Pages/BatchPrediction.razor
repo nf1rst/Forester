@@ -24,7 +24,13 @@
         @* https://amarozka.dev/blazor-file-uploads-downloads/ *@
         <div class="upload-area">
             <InputFile class="upload-element" OnChange="OnInputFileChange"></InputFile>
-            <button class="submit" type="button" @onclick="HandleFileUpload" @bind="@fileContainsBinaryValues">
+
+            <button type="button" class="binary-values-toggle" @onclick="HandleBinaryToggle">
+                File contains binary soil type and wilderness area:
+                @fileContainsBinaryValues
+            </button>
+
+            <button class="submit" type="button" @onclick="HandleFileUpload">
                 Submit input
                 data
             </button>
@@ -71,8 +77,13 @@
     {
         selectedFile = e.File;
     }
+    private void HandleBinaryToggle()
+    {
+        fileContainsBinaryValues = !fileContainsBinaryValues;
+    }
     private async Task HandleFileUpload()
     {
+        inputsAndPredictions = null;
         if (selectedFile is null)
         {
             errorMessage = "No file selected, please try again";
@@ -80,7 +91,8 @@
         }
         string[] lines = await readFileAsLines();
 
-        List<UserInput> csvInputsList = CsvInputParser.Parse(lines);
+        List<UserInput>? csvInputsList = ParseIntoPredictions(lines);
+        if (csvInputsList is null) return;
 
         var predictions = await sendBatchPredictionRequest(csvInputsList);
 
@@ -89,6 +101,18 @@
         await LogPrediction(selectedFile.Name, selectedFile.Size, authenticationStateTask);
     }
 
+    private List<UserInput> ParseIntoPredictions(string[] lines)
+    {
+        try
+        {
+            return CsvInputParser.Parse(lines, fileContainsBinaryValues);
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Upload failed: {e.Message}";
+            return null;
+        }
+    }
     private async Task LogPrediction(string name, long size, Task<AuthenticationState> authenticationStateTask)
     {
         ClaimsPrincipal? user = null;

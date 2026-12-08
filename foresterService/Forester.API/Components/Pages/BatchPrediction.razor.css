@@ -12,6 +12,22 @@
     margin-right: auto;
 }
 
+.page ::deep .binary-values-toggle,
+.page ::deep .submit {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.page ::deep .upload-area {
+    display: block;
+}
+
+.page ::deep .binary-values-toggle {
+    background-color: orange;
+    display: block;
+}
+
 .page ::deep .upload-element {
     background-color: #1e1e1e;
     border-radius: 5px;
