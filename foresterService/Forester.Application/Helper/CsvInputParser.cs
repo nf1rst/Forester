@@ -6,53 +6,72 @@ namespace Forester.Application.Helper;
 
 public static class CsvInputParser
 {
-    public static List<UserInput> Parse(IEnumerable<string> lines)
+    public static List<UserInput> Parse(IEnumerable<string> lines, bool binaryEncoded = true)
     {
         var result = new List<UserInput>();
 
         foreach (var line in lines.Where(l => l.Length > 0))
         {
-            int[] values = line.Split(',').Select(v => int.Parse(v)).ToArray();
-            if (values.Count() != 54)
-                throw new FormatException($"Expected 54 values per row, but found {values.Count()}");
+            int[] v = line.Split(',').Select(v => int.Parse(v)).ToArray();
+            int[] row = binaryEncoded ? FromBinary(v) : FromCompact(v);
 
-            ValidateInputValues(values);
-
-            int wilderness = Array.IndexOf(values, 1, 10, 4);
-            int soil = Array.IndexOf(values, 1, 14, 40);
+            ValidateInputValues(v, binaryEncoded);
 
             result.Add(new UserInput()
             {
-                Elevation = values[0],
-                Aspect = values[1],
-                Slope = values[2],
-                Horizontal_Distance_To_Hydrology = values[3],
-                Vertical_Distance_To_Hydrology = values[4],
-                Horizontal_Distance_To_Roadways = values[5],
-                Hillshade_9am = values[6],
-                Hillshade_Noon = values[7],
-                Hillshade_3pm = values[8],
-                Horizontal_Distance_To_Fire_Points = values[9],
-                Wilderness_Area = wilderness != -1 ? wilderness - 10 + 1 : 0,
-                Soil_Type = soil != -1 ? soil - 14 + 1 : 0
+                Elevation = row[0],
+                Aspect = row[1],
+                Slope = row[2],
+                Horizontal_Distance_To_Hydrology = row[3],
+                Vertical_Distance_To_Hydrology = row[4],
+                Horizontal_Distance_To_Roadways = row[5],
+                Hillshade_9am = row[6],
+                Hillshade_Noon = row[7],
+                Hillshade_3pm = row[8],
+                Horizontal_Distance_To_Fire_Points = row[9],
+                Wilderness_Area = row[10],
+                Soil_Type = row[11]
             });
         }
         return result;
     }
 
-    private static void ValidateInputValues(int[] values)
+    private static int[] FromBinary(int[] v)
     {
-        if (!HillshadeBetween0And255(values[6]) || !HillshadeBetween0And255(values[7]) ||
-            !HillshadeBetween0And255(values[8]))
+        if (v.Length != 54 && v.Length != 55) throw new FormatException($"Expected 54 values per row but found {v.Length}");
+
+        ValidateOneHot(v, 10, 4, "Wilderness area");
+        ValidateOneHot(v, 14, 40, "Soil type");
+
+        var row = v.Take(10).ToList();
+        row.Add(Array.IndexOf(v, 1, 10, 4) - 10 + 1);
+        row.Add(Array.IndexOf(v, 1, 14, 40) - 14 + 1);
+        return row.ToArray();
+    }
+    private static int[] FromCompact(int[] v)
+    {
+        if (v.Length != 12) throw new FormatException($"Expected 12 values but got {v.Length}");
+        if (v[10] < 1 || v[10] > 4) throw new FormatException($"The wilderness area value should be between 1 and 4");
+        if (v[11] < 1 || v[11] > 40) throw new FormatException($"Soil type values should be between 1 and 40");
+        return v;
+    }
+    private static void ValidateInputValues(int[] v, bool binaryEncoded)
+    {
+        if (!HillshadeBetween0And255(v[6]) || !HillshadeBetween0And255(v[7]) ||
+            !HillshadeBetween0And255(v[8]))
         {
             throw new InvalidInputException("Hillshade values must be between 0 and 255");
         }
-        if (values[2] < 0 || values[2] > 360)
+        if (v[2] < 0 || v[2] > 360)
         {
             throw new InvalidInputException("Slope values must be between 0 and 360");
         }
-        ValidateOneHot(values, 10, 4, "Wilderness Area");
-        ValidateOneHot(values, 14, 40, "Soil Type");
+        if (binaryEncoded)
+        {
+            ValidateOneHot(v, 10, 4, "Wilderness Area");
+            ValidateOneHot(v, 14, 40, "Soil Type");
+        }
+
     }
 
     private static void ValidateOneHot(int[] values, int start, int length, string name)
