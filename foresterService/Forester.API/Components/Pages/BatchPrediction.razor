@@ -83,6 +83,7 @@
     }
     private async Task HandleFileUpload()
     {
+        inputsAndPredictions = null;
         if (selectedFile is null)
         {
             errorMessage = "No file selected, please try again";
