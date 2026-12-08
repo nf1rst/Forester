@@ -80,4 +80,29 @@ public class CsvInputParserTest
         v[21] = 1;
         Assert.Throws<InvalidInputException>(() => CsvInputParser.Parse(new[] { string.Join(",", v) }));
     }
+
+    [Fact]
+    public void Parse_Compact_ShouldReadWildernessAreasAndSoilAsIntegers()
+    {
+        var row = "2800,90,10,200,5,1500,220,230,140,1800,3,17";
+        var r = CsvInputParser.Parse(new[] { row }, false);
+        Assert.Equal(3, r[0].Wilderness_Area);
+        Assert.Equal(17, r[0].Soil_Type);
+    }
+    [Fact]
+    public void Parse_Compact_ShouldThrowFormatExceptionWhenSoilOutOfRange()
+    {
+        Assert.Throws<FormatException>(() =>
+        {
+            CsvInputParser.Parse(new[] { "2800,90,10,200,5,1500,220,230,140,1800,3,41" }, false);
+        });
+    }
+    [Fact]
+    public void Parse_Compact_ShouldThrowFormatExceptionWhenWildernessAreaOutOfRange()
+    {
+        Assert.Throws<FormatException>(() =>
+        {
+            CsvInputParser.Parse(new[] { "2800,90,10,200,5,1500,220,230,140,1800,5,20" }, false);
+        });
+    }
 }
