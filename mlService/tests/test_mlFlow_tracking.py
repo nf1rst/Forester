@@ -1,10 +1,9 @@
 from unittest.mock import call, patch
 
 import numpy as np
+from app import train
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score
-
-from app import train
 
 
 def test_mlflow_configuration(monkeypatch):
@@ -33,17 +32,17 @@ def make_data():
 @patch("app.train.mlflow")
 def test_tree_model_gets_trusted_types(mock_mlflow):
     train.train_model(
-        "RFC", RandomForestClassifier(n_estimators=2), False, False, make_data()
+        "RFClass", RandomForestClassifier(n_estimators=2), False, make_data()
     )
     kwargs = mock_mlflow.sklearn.log_model.call_args.kwargs
-    assert kwargs["skops_trusted_types"] == "sklearn.tree._tree.Tree"
+    assert kwargs["skops_trusted_types"] == ["sklearn.tree._tree.Tree"]
 
 
 @patch("app.train.mlflow")
 def test_mlflow_run(mock_mlflow):
-    model_name = "RFC"
+    model_name = "RFClass"
     train.train_model(
-        model_name, RandomForestClassifier(n_estimators=2), False, False, make_data()
+        model_name, RandomForestClassifier(n_estimators=2), False, make_data()
     )
     mock_mlflow.start_run.assert_called_with(run_name=model_name)
 
@@ -52,7 +51,7 @@ def test_mlflow_run(mock_mlflow):
 def test_mlflow_metric_log(mock_mlflow):
     d = make_data()
     model = RandomForestClassifier(n_estimators=2)
-    train.train_model("model", model, False, False, d)
+    train.train_model("model", model, False, d)
 
     predictions = model.predict(d["X_test"])
 
