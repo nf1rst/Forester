@@ -57,7 +57,7 @@ builder.Services.AddDataProtection()
 .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
 .SetApplicationName("Forester");
 
-builder.Services.AddHttpClient<PredictionClient>(c => c.BaseAddress = new Uri(builder.Configuration["FASTAPI_URL"] ?? "http://localhost:8000/"));
+builder.Services.AddHttpClient<FastAPIClient>(c => c.BaseAddress = new Uri(builder.Configuration["FASTAPI_URL"] ?? "http://localhost:8000/"));
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 var app = builder.Build();
 
