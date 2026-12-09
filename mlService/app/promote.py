@@ -7,7 +7,7 @@ from mlflow.exceptions import MlflowException
 mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5001"))
 
 NAME = "cover-classifier"
-N = 2  # number of models trained with the training.py script:KNN & RFC
+N = 4  # number of models trained with the training.py script:KNN, RFClass, ETClass, LGBMCl
 
 
 def promote_latest_version(client):
