@@ -24,7 +24,7 @@ def load_champion():
         try:
             client.get_model_version_by_alias(NAME, "champion")
         except MlflowException:
-            versions = client.get_model_versions(f"name={NAME}")
+            versions = client.search_model_versions(f"name={NAME}")
             if not versions:
                 print("No trained models in the registry yet")
                 return
@@ -62,6 +62,11 @@ def home():
         "message": "The model is ready for your predictions",
         "model": model_name_alias,
     }
+
+
+@app.get("/info")
+def info():
+    return {"model": model_name_alias}
 
 
 @app.post("/predict/single")

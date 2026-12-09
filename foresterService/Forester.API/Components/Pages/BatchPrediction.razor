@@ -11,7 +11,7 @@
 
 @attribute [Authorize]
 @inject ILogService LogService
-@inject PredictionClient PredictionClient
+@inject FastAPIClient FastAPIClient
 
 <div class="page">
     <AuthorizeView>
@@ -98,7 +98,14 @@
 
         fillQuickGrid(csvInputsList, predictions);
 
+        await GetModelName();
+
         await LogPrediction(selectedFile.Name, selectedFile.Size, authenticationStateTask);
+    }
+
+    private async Task GetModelName()
+    {
+        errorMessage = await FastAPIClient.GetModelVersion();
     }
 
     private List<UserInput> ParseIntoPredictions(string[] lines)
@@ -133,7 +140,7 @@ predictions)).AsQueryable();
 
     private async Task<List<int>> sendBatchPredictionRequest(List<UserInput> csvInputsList)
     {
-        var result = await PredictionClient.PredictBatchAsync(csvInputsList);
+        var result = await FastAPIClient.PredictBatchAsync(csvInputsList);
         return result.predictions;
     }
     private async Task<string[]> readFileAsLines()
