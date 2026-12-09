@@ -64,6 +64,11 @@ def home():
     }
 
 
+@app.get("/info")
+def info():
+    return {"model": model_name_alias}
+
+
 @app.post("/predict/single")
 def predict(data: InputData):
     if model is None:

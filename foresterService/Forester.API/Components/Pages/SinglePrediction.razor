@@ -11,7 +11,7 @@
 
 @attribute [Authorize]
 @inject ILogService LogService
-@inject PredictionClient PredictionClient
+@inject FastAPIClient FastAPIClient
 
 @rendermode InteractiveServer
 @* https://stackoverflow.com/questions/65349476/blazor-cant-find-referenced-component-from-other-folder *@
@@ -79,7 +79,7 @@
 
             <div class="model-answer-area">
                 <label>Model answer: </label>
-                <p class="model-answer">@modelPredictionResult</p>
+                <p class="model-answer">@modelPredictionResult (@modelVersion)</p>
             </div>
 
         </div>
@@ -91,6 +91,7 @@
     private UserInput userInputs = new();
     private string errorMessage = "";
     private int modelPredictionResult = 0;
+    private string modelVersion = "";
     private async Task HandlePrediction()
     {
         try
@@ -100,6 +101,8 @@
             ValidateInputValues(userInputs);
 
             await sendSinglePredictionRequest(userInputs);
+
+            await GetModelVersion();
 
             StateHasChanged();
 
@@ -116,6 +119,11 @@
         //https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient
         //contact FASTAPI for model prediciton
 
+    }
+
+    private async Task GetModelVersion()
+    {
+        modelVersion = await FastAPIClient.GetModelVersion();
     }
 
     private async Task LogPrediction(UserInput userInputs, int modelPredictionResult, Task<AuthenticationState>
@@ -139,7 +147,7 @@ authenticationStateTask)
 
     private async Task contactFastAPIService(UserInput userInput)
     {
-        int result = await PredictionClient.PredictAsync(userInput);
+        int result = await FastAPIClient.PredictAsync(userInput);
         modelPredictionResult = result;
     }
 

@@ -1,11 +1,12 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Forester.Domain.Entities;
 
 namespace Forester.Application.Helper;
 
-public class PredictionClient(HttpClient client)
+public class FastAPIClient(HttpClient client)
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = null };
 
@@ -26,10 +27,16 @@ public class PredictionClient(HttpClient client)
             ?? throw new InvalidOperationException("Empty prediction response");
     }
 
-    private async Task<int> ParsePredictionResponse(HttpResponseMessage response)
+    public async Task<string> GetModelVersion()
     {
-        var result = Regex.Match(await response.Content.ReadAsStringAsync(), @"\d+").Value;
-        return int.Parse(result);
+        string? content = await client.GetStringAsync("/info");
+        ModelName? modelName = JsonSerializer.Deserialize<ModelName>(content);
+        return modelName?.ModelNameValue ?? "No model availabile at the moment";
+    }
+    public sealed class ModelName
+    {
+        [JsonPropertyName("model")]
+        public string ModelNameValue { get; set; } = String.Empty;
     }
 
     public sealed class SinglePredictionResponse
