@@ -1,9 +1,11 @@
+import gc
 import os
 from pathlib import Path
 
 import mlflow
 import mlflow.sklearn
 import pandas as pd
+from lightgbm import LGBMClassifier
 from pandas import DataFrame
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
@@ -47,7 +49,17 @@ def train_model(name: str, model: BaseEstimator, use_knn_subset: bool, d):
         X_tr, y_tr = d["X_train"], d["y_train"]
 
     X_te = d["X_test"]
-    trusted_types = ["sklearn.tree._tree.Tree"] if name.__contains__("Class") else None
+
+    if name.__contains__("Class"):
+        trusted_types = ["sklearn.tree._tree.Tree"]
+    elif name.__contains__("LGBM"):
+        trusted_types = [
+            "collections.OrderedDict",
+            "lightgbm.basic.Booster",
+            "lightgbm.sklearn.LGBMClassifier",
+        ]
+    else:
+        trusted_types = None
 
     with mlflow.start_run(run_name=name):
         model.fit(X_tr, y_tr)
@@ -70,6 +82,8 @@ def train_model(name: str, model: BaseEstimator, use_knn_subset: bool, d):
             registered_model_name="cover-classifier",
             skops_trusted_types=trusted_types,
         )
+        del model
+        gc.collect()
 
 
 def main():
@@ -123,6 +137,25 @@ def main():
                 class_weight="balanced_subsample",
                 n_jobs=1,  # more jobs = more RAM at the same time
                 random_state=42,
+            ),
+            False,
+        ),
+        (
+            "LGBMCl",
+            LGBMClassifier(
+                objective="multiclass",
+                n_estimators=400,
+                learning_rate=0.1,
+                num_leaves=127,
+                max_depth=-1,
+                min_child_samples=20,
+                subsample=0.8,
+                subsample_freq=1,
+                colsample_freq=0.8,
+                class_weight="balanced",
+                n_jobs=2,
+                random_state=42,
+                verbose=-1,
             ),
             False,
         ),
