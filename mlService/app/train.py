@@ -82,6 +82,8 @@ def train_model(name: str, model: BaseEstimator, use_knn_subset: bool, d):
             registered_model_name="cover-classifier",
             skops_trusted_types=trusted_types,
         )
+
+        # free RAM between training
         del model
         gc.collect()
 
