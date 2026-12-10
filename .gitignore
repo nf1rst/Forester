@@ -69,3 +69,5 @@ Thumbs.db
 key*.xml
 
 .agent/*
+
+forester.db*
