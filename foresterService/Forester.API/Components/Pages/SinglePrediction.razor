@@ -79,7 +79,7 @@
 
             <div class="model-answer-area">
                 <label>Model answer: </label>
-                <p class="model-answer">@modelPredictionResult (@modelVersion)</p>
+                <p class="model-answer">@modelPredictionResult @modelVersion</p>
             </div>
 
         </div>
@@ -123,7 +123,7 @@
 
     private async Task GetModelVersion()
     {
-        modelVersion = await FastAPIClient.GetModelVersion();
+        modelVersion = $" ( {await FastAPIClient.GetModelVersion()} )";
     }
 
     private async Task LogPrediction(UserInput userInputs, int modelPredictionResult, Task<AuthenticationState>
