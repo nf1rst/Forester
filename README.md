@@ -49,10 +49,11 @@ If there are models in the registry, but no champion, you can crown the first ch
 This script will crown the latest trained model if no champion exists, or compare the newly trained models's macro-f1 score again the current champion's. If the new macro-f1 + by at least 0.02 greater, a new champion is crowned
 
 #### Training data
-This project includes DVC. Set up the dvc by running
-`az login` 
-and logging in with your account. Only the developer's account is currently available to pull data. 
-Set up the local information for dvc
-`dvc remote modify --local azstorage connection_string "CONNECTION STRING COPIED FROM AZURE BLOB STORAGE ACCESS KEYS FOR KEY 1")`
+This project includes DVC (GDrive)
+
+ Set up the dvc locally by running
+`dvc remote modify --local storage gdrive_client_id {your_client_id}`
+`dvc remote modify --local storage gdrive_client_secret {your_client_secret}` 
+
 Then run dvc pull in the mlService/data
 
