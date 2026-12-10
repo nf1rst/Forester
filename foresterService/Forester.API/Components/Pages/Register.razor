@@ -25,22 +25,55 @@
     private string username = "";
     private string password = "";
     private string message = "";
-    
+
     private async Task RegisterUserAsync()
     {
-        var user = new User { UserName = username };
-        IdentityResult? result = await UserManager.CreateAsync(user, password);
+        message = "";
 
-        if (result.Succeeded == true)
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            message = "Register successful, redirecting to login...";
-            navigationManager.NavigateTo("/login");
+            message = "Please enter both a username and a password.";
+            return;
         }
-        else
+
+        try
         {
-            var errors = result.Errors;
-            message = $"Register invalid: {errors.FirstOrDefault().Description}";
+            // Specific check first: does this username already exist?
+            if (await UserManager.FindByNameAsync(username) is not null)
+            {
+                message = $"The username '{username}' is already taken, please choose another one.";
+                return;
+            }
+
+            var user = new User { UserName = username };
+            IdentityResult result = await UserManager.CreateAsync(user, password);
+
+            if (result.Succeeded)
+            {
+                message = "Register successful, redirecting to login...";
+                navigationManager.NavigateTo("/login");
+                return;
+            }
+
+            message = "Register invalid: " + string.Join(" ", result.Errors.Select(DescribeError));
+        }
+        catch (Exception)
+        {
+            message = "Something went wrong while registering, please try again later.";
         }
     }
 
+    private static string DescribeError(IdentityError e) => e.Code switch
+    {
+        "DuplicateUserName" => "This username is already taken.",
+        "InvalidUserName" => "The username contains characters that are not allowed.",
+        "PasswordTooShort" => "The password is too short.",
+        "PasswordRequiresDigit" => "The password needs at least one digit (0-9).",
+        "PasswordRequiresLower" => "The password needs at least one lowercase letter.",
+        "PasswordRequiresUpper" => "The password needs at least one uppercase letter.",
+        "PasswordRequiresNonAlphanumeric" => "The password needs at least one special character.",
+        "PasswordRequiresUniqueChars" => "The password needs more different characters.",
+        _ => e.Description
+    };
+}
 }

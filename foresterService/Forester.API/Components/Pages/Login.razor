@@ -4,6 +4,8 @@
 @layout NoNavLayout
 
 @inject SignInManager<User> SignInManager
+
+@inject UserManager<User> UserManager
 @inject NavigationManager navigationManager
 <div class="page">
     <h2>Login</h2>
@@ -23,18 +25,41 @@
     private string message = "";
     private async Task LoginUserAsync()
     {
-        SignInResult? result = await SignInManager.PasswordSignInAsync(Input.Username, Input.Password, false, true);
+        message = "";
 
-        if (result.Succeeded == true)
+        if (string.IsNullOrWhiteSpace(Input.Username) || string.IsNullOrWhiteSpace(Input.Password))
         {
-            message = "Login successful, welcome to Forester";
-            navigationManager.NavigateTo("/", forceLoad: true);
+            message = "Please enter both a username and a password.";
+            return;
         }
-        else
+
+        try
         {
-            message = "Login not successful, please try again";
+            SignInResult result = await SignInManager.PasswordSignInAsync(
+                Input.Username, Input.Password, false, true);
+
+            if (result.Succeeded)
+            {
+                message = "Login successful, welcome to Forester";
+                navigationManager.NavigateTo("/", forceLoad: true);
+                return;
+            }
+
+            if (result.IsLockedOut)
+                message = "Too many failed attempts, your account is temporarily locked. Try again later.";
+            else if (result.IsNotAllowed)
+                message = "This account is not allowed to sign in.";
+            else if (await UserManager.FindByNameAsync(Input.Username) is null)
+                message = $"No account exists with the username '{Input.Username}'.";
+            else
+                message = "Incorrect password, please try again.";
+
             Input.Username = "";
             Input.Password = "";
+        }
+        catch (Exception)
+        {
+            message = "Something went wrong while logging in, please try again later.";
         }
     }
 

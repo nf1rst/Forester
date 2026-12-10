@@ -10,3 +10,6 @@ pytest==9.2.0
 pip-audit
 ruff
 lightgbm
+
+dvc
+dvc[gdrive]

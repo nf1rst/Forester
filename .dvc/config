@@ -1,4 +1,4 @@
 [core]
-    remote = azstorage
-['remote "azstorage"']
-    url = azure://dvc-data/covtype
+    remote = storage
+['remote "storage"']
+    url = gdrive://1uZ4RoU1aExrHky825CKVhMJTNOHhRd4i
