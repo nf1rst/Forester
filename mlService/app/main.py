@@ -34,7 +34,7 @@ def load_champion():
         version = client.get_model_version_by_alias(NAME, "champion")
         model = mlflow.sklearn.load_model(f"models:/{NAME}@champion")
         model_name_alias = f"{NAME} v{version.version} (champion)"
-    except MlflowClient as e:
+    except MlflowException as e:
         print(f"WARNING: could not load the champion model: {e}")
 
 
