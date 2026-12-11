@@ -1,9 +1,10 @@
 from unittest.mock import call, patch
 
 import numpy as np
-from app import train
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score
+
+from app import train
 
 
 def test_mlflow_configuration(monkeypatch):
