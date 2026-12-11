@@ -13,3 +13,6 @@ lightgbm
 
 dvc
 dvc[gdrive]
+
+## pip-audit scan
+pyopenssl>=26.0.0

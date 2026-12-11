@@ -14,29 +14,80 @@ variables:
     value: sandbox-forester-service
   - name: ml.image
     value: sandbox-ml-service
+  - name: infisical.projectId
+    value: 4abca00c-0835-4ee4-8845-5e028f8be065
+  - name: infisical.env
+    value: prod
+  - name: INFISICAL_API_URL
+    value: https://eu.infisical.com
 
 steps:
   - checkout: self
-    fetchDepth: 0 # GitVersion needs full history and all tags
-    persistCredentials: true # needed for "git push" of the tag
+    fetchDepth: 0
+    persistCredentials: true
 
-  - task: AzureKeyVault@2
-    displayName: Fetch secrets from Key Vault
-    inputs:
-      azureSubscription: azure-forester
-      KeyVaultName: forester-secrets-kv
-      SecretsFilter: DOCKERHUB-USERNAME,DOCKERHUB-TOKEN
+  - bash: |
+      if ! command -v infisical > /dev/null; then
+        npm install -g @infisical/cli
+      fi
+      infisical --version
+    displayName: Install Infisical CLI (if missing)
 
-  - task: gitversion/setup@3
-    displayName: Install GitVersion
-    inputs:
-      versionSpec: 5.x
+  - bash: |
+      set -euo pipefail
 
-  - task: gitversion/execute@3
-    displayName: Calculate version
-    inputs:
-      useConfigFile: true
-      configFilePath: GitVersion.yml
+      TOKEN=$(infisical login --method=universal-auth \
+        --client-id="$INFISICAL_CLIENT_ID" \
+        --client-secret="$INFISICAL_CLIENT_SECRET" \
+        --silent --plain)
+
+      USER=$(infisical secrets get DOCKERHUB-USERNAME \
+        --projectId="$PROJECT_ID" --env="$ENV_SLUG" \
+        --token="$TOKEN" --plain --silent)
+      PASS=$(infisical secrets get DOCKERHUB-TOKEN \
+        --projectId="$PROJECT_ID" --env="$ENV_SLUG" \
+        --token="$TOKEN" --plain --silent)
+
+      # issecret=true makes Azure DevOps mask the values in all logs
+      echo "##vso[task.setvariable variable=DOCKERHUB_USERNAME;issecret=true]$USER"
+      echo "##vso[task.setvariable variable=DOCKERHUB_TOKEN;issecret=true]$PASS"
+    displayName: Fetch secrets from Infisical
+    env:
+      INFISICAL_CLIENT_ID: $(INFISICAL_CLIENT_ID)
+      INFISICAL_CLIENT_SECRET: $(INFISICAL_CLIENT_SECRET)
+      PROJECT_ID: $(infisical.projectId)
+      ENV_SLUG: $(infisical.env)
+
+  - bash: |
+      LAST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
+
+      if [ -z "$LAST_TAG" ]; then
+        BASE="0.0.0"
+        RANGE="HEAD"
+      else
+        BASE="${LAST_TAG#v}"
+        RANGE="$LAST_TAG..HEAD"
+      fi
+
+      IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+      COUNT=$(git rev-list --count $RANGE)
+      MESSAGES=$(git log $RANGE --pretty=%B)
+
+      if [ "$COUNT" -eq 0 ]; then
+        echo "No new commits since $LAST_TAG, version stays $BASE"
+      elif echo "$MESSAGES" | grep -Eq 'BREAKING[ -]CHANGE|^[a-z]+(\(.+\))?!:'; then
+        MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0
+      elif echo "$MESSAGES" | grep -Eq '^feat(\(.+\))?:'; then
+        MINOR=$((MINOR+1)); PATCH=0
+      else
+        PATCH=$((PATCH+1))
+      fi
+
+      VERSION="$MAJOR.$MINOR.$PATCH"
+      echo "Last tag: ${LAST_TAG:-none}, commits since: $COUNT"
+      echo "Calculated version: $VERSION"
+      echo "##vso[task.setvariable variable=GitVersion.MajorMinorPatch]$VERSION"
+    displayName: Calculate version from commit messages
 
   - bash: |
       VERSION="$(GitVersion.MajorMinorPatch)"
@@ -50,40 +101,59 @@ steps:
       fi
     displayName: Is this a new version?
 
-  # The same $(GitVersion.MajorMinorPatch) goes into the image tag and into APP_VERSION,
-  # which the Dockerfile uses for the .NET assembly version and the /version endpoint.
-  - bash: |
-      docker build \
-        --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch) \
-        -t $(forester.image):$(GitVersion.MajorMinorPatch) \
-        foresterService
-
-      docker build \
-        --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch) \
-        -t $(ml.image):$(GitVersion.MajorMinorPatch) \
-        mlService
-    displayName: Docker build (both services)
+  - task: Docker@2
+    displayName: Build forester service
     condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
+    inputs:
+      containerRegistry: dockerhub
+      repository: mrtavzornik/sandbox-forester-service
+      command: build
+      Dockerfile: foresterService/dockerfile
+      buildContext: foresterService
+      arguments: --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch)
+      tags: |
+        $(GitVersion.MajorMinorPatch)
+        latest
 
-  - bash: |
-      echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-      for IMG in $(forester.image) $(ml.image); do
-        docker tag  $IMG:$(GitVersion.MajorMinorPatch) $DOCKERHUB_USERNAME/$IMG:$(GitVersion.MajorMinorPatch)
-        docker tag  $IMG:$(GitVersion.MajorMinorPatch) $DOCKERHUB_USERNAME/$IMG:latest
-        docker push $DOCKERHUB_USERNAME/$IMG:$(GitVersion.MajorMinorPatch)
-        docker push $DOCKERHUB_USERNAME/$IMG:latest
-      done
-      docker logout
-    displayName: Push images to Docker Hub
+  - task: Docker@2
+    displayName: Push forester service
     condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
-    env:
-      DOCKERHUB_USERNAME: $(DOCKERHUB-USERNAME)
-      DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
+    inputs:
+      containerRegistry: dockerhub
+      repository: mrtavzornik/sandbox-forester-service
+      command: push
+      tags: |
+        $(GitVersion.MajorMinorPatch)
+        latest
 
-  # Last step: tag only if everything above succeeded
+  - task: Docker@2
+    displayName: Build ML service
+    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
+    inputs:
+      containerRegistry: dockerhub
+      repository: mrtavzornik/sandbox-ml-service
+      command: build
+      Dockerfile: mlService/dockerfile
+      buildContext: mlService
+      arguments: --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch)
+      tags: |
+        $(GitVersion.MajorMinorPatch)
+        latest
+
+  - task: Docker@2
+    displayName: Push ML service
+    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
+    inputs:
+      containerRegistry: dockerhub
+      repository: mrtavzornik/sandbox-ml-service
+      command: push
+      tags: |
+        $(GitVersion.MajorMinorPatch)
+        latest
+
   - bash: |
-      git config user.name  "Azure Pipelines"
-      git config user.email "pipelines@example.com"
+      git config user.name  "Nina First"
+      git config user.email "nfirst@algebra.hr"
       git tag -a "v$(GitVersion.MajorMinorPatch)" -m "Release v$(GitVersion.MajorMinorPatch)"
       git push origin "v$(GitVersion.MajorMinorPatch)"
     displayName: Push git tag
