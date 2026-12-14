@@ -41,52 +41,32 @@ steps:
       environment: "dev"
       secretPath: /
 
-  - script: |
-      echo "DOCKERHUB-USERNAME is set: ${DOCKERHUB-USERNAME:+yes}"
-    displayName: Use the fetched secrets
-    env:
-      DOCKERHUB_USER: $(DOCKERHUB-USERNAME)
-
-  - script: |
-      echo "DOCKERHUB-TOKEN is set: ${DOCKERHUB-TOKEN:+yes}"
-    displayName: Use the fetched secrets
-    env:
-      DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
-
   - bash: |
       LAST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
 
       if [ -z "$LAST_TAG" ]; then
-        BASE="0.0.0"
-        RANGE="HEAD"
+        BASE="0.0.0"; RANGE="HEAD"
       else
-        BASE="${LAST_TAG#v}"
-        RANGE="$LAST_TAG..HEAD"
+        BASE="${LAST_TAG#v}"; RANGE="$LAST_TAG..HEAD"
       fi
 
       IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
-      COUNT=$(git rev-list --count $RANGE)
       MESSAGES=$(git log $RANGE --pretty=%B)
 
-      if [ "$COUNT" -eq 0 ]; then
-        echo "No new commits since $LAST_TAG, version stays $BASE"
-      elif echo "$MESSAGES" | grep -Eq 'BREAKING[ -]CHANGE|^[a-z]+(\(.+\))?!:'; then
+      if echo "$MESSAGES" | grep -Eiq 'breaking[ -]change|(^|: )[a-z]+(\(.+\))?!:'; then
         MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0
-      elif echo "$MESSAGES" | grep -Eq '^feat(\(.+\))?:'; then
+      elif echo "$MESSAGES" | grep -Eiq '(^|: )feat(ure)?(\(.+\))?:'; then
         MINOR=$((MINOR+1)); PATCH=0
-      else
+      elif echo "$MESSAGES" | grep -Eiq '(^|: )fix(\(.+\))?:'; then
         PATCH=$((PATCH+1))
+      else
+        echo "No feat/fix/breaking commits since ${LAST_TAG:-the start}, version stays $BASE"
       fi
 
       VERSION="$MAJOR.$MINOR.$PATCH"
-      echo "Last tag: ${LAST_TAG:-none}, commits since: $COUNT"
-      echo "Calculated version: $VERSION"
-      echo "##vso[task.setvariable variable=GitVersion.MajorMinorPatch]$VERSION"
-    displayName: Calculate version from commit messages
+      echo "Last tag: ${LAST_TAG:-none}, calculated version: $VERSION"
+      echo "##vso[task.setvariable variable=appVersion]$VERSION"
 
-  - bash: |
-      VERSION="$(GitVersion.MajorMinorPatch)"
-      echo "Calculated version: $VERSION"
       if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
         echo "Tag v$VERSION already exists, nothing new to release"
         echo "##vso[task.setvariable variable=isNewVersion]false"
@@ -94,7 +74,7 @@ steps:
         echo "##vso[task.setvariable variable=isNewVersion]true"
         echo "##vso[build.updatebuildnumber]v$VERSION"
       fi
-    displayName: Is this a new version?
+    displayName: Calculate version and check for existing tag
 
   - bash: |
       if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
@@ -123,8 +103,6 @@ steps:
     displayName: Docker login, build and push
     condition: and(succeeded(), eq(variables['isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     env:
-      # secret variables are NOT environment variables by default, so map them explicitly.
-      # The names inside $(...) must match the secret keys in Infisical exactly.
       DOCKERHUB_USERNAME: $(DOCKERHUB-USERNAME)
       DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
 
