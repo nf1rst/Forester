@@ -37,7 +37,7 @@ steps:
     displayName: Fetch Dockerhub username from Infisical
     inputs:
       infisicalConnection: "Infisical-project-forester"
-      projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
+      projectId: "07511ade-05f0-4ee0-b46f-2f710aa9ade2"
       environment: "dev"
       secretPath: /
 
