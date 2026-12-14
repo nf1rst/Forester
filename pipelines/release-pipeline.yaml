@@ -11,9 +11,9 @@ pool:
 
 variables:
   - name: forester.image
-    value: sandbox-forester-service
+    value: forester-service
   - name: ml.image
-    value: sandbox-ml-service
+    value: ml-service
   - name: infisical.projectId
     value: 4abca00c-0835-4ee4-8845-5e028f8be065
   - name: infisical.env
