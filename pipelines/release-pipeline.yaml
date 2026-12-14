@@ -36,30 +36,22 @@ steps:
   - task: InfisicalSecrets@0
     displayName: Fetch Dockerhub username from Infisical
     inputs:
-      infisicalConnection: "Infisical"
+      infisicalConnection: "Infisical-project-forester"
       projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
       environment: "dev"
-      secretPath: "/DOCKERHUB-USERNAME"
-
-  - task: InfisicalSecrets@0
-    displayName: Fetch Dockerhub username from Infisical
-    inputs:
-      infisicalConnection: "Infisical"
-      projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
-      environment: "dev"
-      secretPath: "/DOCKERHUB-TOKEN"
+      secretPath: /
 
   - script: |
-      echo "DOCKERHUB_USER is set: ${DOCKERHUB_USER: :+yes}"
+      echo "DOCKERHUB-USERNAME is set: ${DOCKERHUB-USERNAME:+yes}"
     displayName: Use the fetched secrets
     env:
-      DOCKERHUB_USER: $(DOCKERHUB_USER)
+      DOCKERHUB_USER: $(DOCKERHUB-USERNAME)
 
   - script: |
-      echo "DOCKERHUB_TOKEN is set: ${DOCKERHUB_TOKEN: :+yes}"
+      echo "DOCKERHUB-TOKEN is set: ${DOCKERHUB-TOKEN:+yes}"
     displayName: Use the fetched secrets
     env:
-      DOCKERHUB_TOKEN: $(DOCKERHUB_TOKEN)
+      DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
 
   - bash: |
       LAST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
