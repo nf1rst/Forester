@@ -36,7 +36,7 @@ steps:
   - task: InfisicalSecrets@0
     displayName: Fetch Dockerhub username from Infisical
     inputs:
-      infisicalConnection: "Infisical-project-forester"
+      infisicalConnection: "Infisical-Forester"
       projectId: "07511ade-05f0-4ee0-b46f-2f710aa9ade2"
       environment: "dev"
       secretPath: /
