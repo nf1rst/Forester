@@ -25,7 +25,7 @@
 - [] `dotnet test` passes
 - [] Updated documentation if needed
 - [] `pip-audit` shows no vulnerabilities
-- [] `dotnet list` package --vulnerable shows no vulnerabilities
+- [] `dotnet list package --vulnerable` shows no vulnerabilities
 - [] ruff check passes
 
 

@@ -33,30 +33,33 @@ steps:
       infisical --version
     displayName: Install Infisical CLI (if missing)
 
-  - bash: |
-      set -euo pipefail
+  - task: InfisicalSecrets@0
+    displayName: Fetch Dockerhub username from Infisical
+    inputs:
+      infisicalConnection: "Infisical"
+      projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
+      environment: "dev"
+      secretPath: "/DOCKERHUB_USER"
 
-      TOKEN=$(infisical login --method=universal-auth \
-        --client-id="$INFISICAL_CLIENT_ID" \
-        --client-secret="$INFISICAL_CLIENT_SECRET" \
-        --silent --plain)
+  - task: InfisicalSecrets@0
+    displayName: Fetch Dockerhub username from Infisical
+    inputs:
+      infisicalConnection: "Infisical"
+      projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
+      environment: "dev"
+      secretPath: "/DOCKERHUB_TOKEN"
 
-      USER=$(infisical secrets get DOCKERHUB-USERNAME \
-        --projectId="$PROJECT_ID" --env="$ENV_SLUG" \
-        --token="$TOKEN" --plain --silent)
-      PASS=$(infisical secrets get DOCKERHUB-TOKEN \
-        --projectId="$PROJECT_ID" --env="$ENV_SLUG" \
-        --token="$TOKEN" --plain --silent)
-
-      # issecret=true makes Azure DevOps mask the values in all logs
-      echo "##vso[task.setvariable variable=DOCKERHUB_USERNAME;issecret=true]$USER"
-      echo "##vso[task.setvariable variable=DOCKERHUB_TOKEN;issecret=true]$PASS"
-    displayName: Fetch secrets from Infisical
+  - script: |
+      echo "DOCKERHUB_USER is set: ${DOCKERHUB_USER: :+yes}"
+    displayName: Use the fetched secrets
     env:
-      INFISICAL_CLIENT_ID: $(INFISICAL_CLIENT_ID)
-      INFISICAL_CLIENT_SECRET: $(INFISICAL_CLIENT_SECRET)
-      PROJECT_ID: $(infisical.projectId)
-      ENV_SLUG: $(infisical.env)
+      DOCKERHUB_USER: $(DOCKERHUB_USER)
+
+  - script: |
+      echo "DOCKERHUB_TOKEN is set: ${DOCKERHUB_TOKEN: :+yes}"
+    displayName: Use the fetched secrets
+    env:
+      DOCKERHUB_TOKEN: $(DOCKERHUB_TOKEN)
 
   - bash: |
       LAST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
