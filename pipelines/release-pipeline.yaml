@@ -96,55 +96,37 @@ steps:
       fi
     displayName: Is this a new version?
 
-  - task: Docker@2
-    displayName: Build forester service
-    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
-    inputs:
-      containerRegistry: dockerhub
-      repository: mrtavzornik/sandbox-forester-service
-      command: build
-      Dockerfile: foresterService/dockerfile
-      buildContext: foresterService
-      arguments: --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch)
-      tags: |
-        $(GitVersion.MajorMinorPatch)
-        latest
+  - bash: |
+      if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+        echo "##vso[task.logissue type=error]Docker Hub secrets are empty. Check the key names in Infisical."
+        exit 1
+      fi
 
-  - task: Docker@2
-    displayName: Push forester service
-    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
-    inputs:
-      containerRegistry: dockerhub
-      repository: mrtavzornik/sandbox-forester-service
-      command: push
-      tags: |
-        $(GitVersion.MajorMinorPatch)
-        latest
+      echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
-  - task: Docker@2
-    displayName: Build ML service
-    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
-    inputs:
-      containerRegistry: dockerhub
-      repository: mrtavzornik/sandbox-ml-service
-      command: build
-      Dockerfile: mlService/dockerfile
-      buildContext: mlService
-      arguments: --build-arg APP_VERSION=$(GitVersion.MajorMinorPatch)
-      tags: |
-        $(GitVersion.MajorMinorPatch)
-        latest
+      docker build --build-arg APP_VERSION=$(appVersion) \
+        -t $DOCKERHUB_USERNAME/$(forester.image):$(appVersion) \
+        -t $DOCKERHUB_USERNAME/$(forester.image):latest \
+        foresterService
 
-  - task: Docker@2
-    displayName: Push ML service
-    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
-    inputs:
-      containerRegistry: dockerhub
-      repository: mrtavzornik/sandbox-ml-service
-      command: push
-      tags: |
-        $(GitVersion.MajorMinorPatch)
-        latest
+      docker build --build-arg APP_VERSION=$(appVersion) \
+        -t $DOCKERHUB_USERNAME/$(ml.image):$(appVersion) \
+        -t $DOCKERHUB_USERNAME/$(ml.image):latest \
+        mlService
+
+      for IMG in $(forester.image) $(ml.image); do
+        docker push $DOCKERHUB_USERNAME/$IMG:$(appVersion)
+        docker push $DOCKERHUB_USERNAME/$IMG:latest
+      done
+
+      docker logout
+    displayName: Docker login, build and push
+    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    env:
+      # secret variables are NOT environment variables by default, so map them explicitly.
+      # The names inside $(...) must match the secret keys in Infisical exactly.
+      DOCKERHUB_USERNAME: $(DOCKERHUB-USERNAME)
+      DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
 
   - bash: |
       git config user.name  "Nina First"
