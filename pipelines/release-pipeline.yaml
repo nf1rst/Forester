@@ -39,7 +39,7 @@ steps:
       infisicalConnection: "Infisical"
       projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
       environment: "dev"
-      secretPath: "/DOCKERHUB_USER"
+      secretPath: "/DOCKERHUB-USERNAME"
 
   - task: InfisicalSecrets@0
     displayName: Fetch Dockerhub username from Infisical
@@ -47,7 +47,7 @@ steps:
       infisicalConnection: "Infisical"
       projectId: "4abca00c-0835-4ee4-8845-5e028f8be065"
       environment: "dev"
-      secretPath: "/DOCKERHUB_TOKEN"
+      secretPath: "/DOCKERHUB-TOKEN"
 
   - script: |
       echo "DOCKERHUB_USER is set: ${DOCKERHUB_USER: :+yes}"
