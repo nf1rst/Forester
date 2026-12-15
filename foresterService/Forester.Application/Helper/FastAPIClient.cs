@@ -10,7 +10,7 @@ public class FastAPIClient(HttpClient client)
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = null };
 
-    public async Task<int> PredictAsync(UserInput userInput)
+    public virtual async Task<int> PredictAsync(UserInput userInput)
     {
         var response = await client.PostAsJsonAsync("predict/single", userInput, Options);
         response.EnsureSuccessStatusCode();
