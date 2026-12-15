@@ -20,7 +20,7 @@ namespace Forester.TESTS.APILayer;
 public class BatchPredictionTest : BunitContext
 {
     private readonly ILogService logService = Substitute.For<ILogService>();
-    private readonly FastAPIClient fastAPIClient;
+    private readonly IFastAPIClient fastAPIClient = Substitute.For<IFastAPIClient>();
     private readonly BunitAuthorizationContext authContext;
 
     private const string ValidCsv = "2500,90,15,100,20,500,220,240,140,1000,1,1\n";
@@ -28,7 +28,6 @@ public class BatchPredictionTest : BunitContext
     public BatchPredictionTest()
     {
         JSInterop.Mode = JSRuntimeMode.Loose; // QuickGrid needs JS
-        fastAPIClient = Substitute.For<FastAPIClient>(new HttpClient());
 
         Services.AddSingleton(logService);
         Services.AddSingleton(fastAPIClient);
@@ -40,7 +39,7 @@ public class BatchPredictionTest : BunitContext
     private void SetUpApi(params int[] predictions)
     {
         fastAPIClient.PredictBatchAsync(Arg.Any<List<UserInput>>())
-            .Returns(new FastAPIClient.BatchPredictionResponse { predictions = predictions.ToList() });
+            .Returns(new BatchPredictionResponse { predictions = predictions.ToList() });
 
         fastAPIClient.GetModelVersion().Returns("version: v1.0.0");
     }

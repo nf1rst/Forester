@@ -17,13 +17,11 @@ namespace Forester.TESTS.APILayer;
 public class SinglePredictionTest : BunitContext
 {
     private readonly ILogService logService = Substitute.For<ILogService>();
-    private readonly FastAPIClient fastAPIClient;
+    private readonly IFastAPIClient fastAPIClient = Substitute.For<IFastAPIClient>();
     private readonly BunitAuthorizationContext authContext;
 
     public SinglePredictionTest()
     {
-        fastAPIClient = Substitute.For<FastAPIClient>(new HttpClient());
-
         Services.AddSingleton(logService);
         Services.AddSingleton(fastAPIClient);
 

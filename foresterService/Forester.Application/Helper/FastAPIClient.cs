@@ -6,11 +6,11 @@ using Forester.Domain.Entities;
 
 namespace Forester.Application.Helper;
 
-public class FastAPIClient(HttpClient client)
+public class FastAPIClient(HttpClient client) : IFastAPIClient
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = null };
 
-    public virtual async Task<int> PredictAsync(UserInput userInput)
+    public async Task<int> PredictAsync(UserInput userInput)
     {
         var response = await client.PostAsJsonAsync("predict/single", userInput, Options);
         response.EnsureSuccessStatusCode();
@@ -18,7 +18,7 @@ public class FastAPIClient(HttpClient client)
         return body?.prediction ?? throw new InvalidOperationException("Empty prediction response");
     }
 
-    public virtual async Task<BatchPredictionResponse> PredictBatchAsync(List<UserInput> userInputs)
+    public async Task<BatchPredictionResponse> PredictBatchAsync(List<UserInput> userInputs)
     {
         var payload = new { instances = userInputs };
         var response = await client.PostAsJsonAsync("predict/batch", payload, Options);
@@ -27,7 +27,7 @@ public class FastAPIClient(HttpClient client)
             ?? throw new InvalidOperationException("Empty prediction response");
     }
 
-    public virtual async Task<string> GetModelVersion()
+    public async Task<string> GetModelVersion()
     {
         string? content = await client.GetStringAsync("/info");
         ModelName? modelName = JsonSerializer.Deserialize<ModelName>(content);
@@ -39,13 +39,4 @@ public class FastAPIClient(HttpClient client)
         public string ModelNameValue { get; set; } = String.Empty;
     }
 
-    public class SinglePredictionResponse
-    {
-        public int prediction { get; set; }
-    }
-
-    public class BatchPredictionResponse
-    {
-        public List<int> predictions { get; set; } = new();
-    }
 }
