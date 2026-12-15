@@ -18,7 +18,7 @@ public class FastAPIClient(HttpClient client)
         return body?.prediction ?? throw new InvalidOperationException("Empty prediction response");
     }
 
-    public async Task<BatchPredictionResponse> PredictBatchAsync(List<UserInput> userInputs)
+    public virtual async Task<BatchPredictionResponse> PredictBatchAsync(List<UserInput> userInputs)
     {
         var payload = new { instances = userInputs };
         var response = await client.PostAsJsonAsync("predict/batch", payload, Options);
@@ -27,7 +27,7 @@ public class FastAPIClient(HttpClient client)
             ?? throw new InvalidOperationException("Empty prediction response");
     }
 
-    public async Task<string> GetModelVersion()
+    public virtual async Task<string> GetModelVersion()
     {
         string? content = await client.GetStringAsync("/info");
         ModelName? modelName = JsonSerializer.Deserialize<ModelName>(content);
@@ -39,12 +39,12 @@ public class FastAPIClient(HttpClient client)
         public string ModelNameValue { get; set; } = String.Empty;
     }
 
-    public sealed class SinglePredictionResponse
+    public class SinglePredictionResponse
     {
         public int prediction { get; set; }
     }
 
-    public sealed class BatchPredictionResponse
+    public class BatchPredictionResponse
     {
         public List<int> predictions { get; set; } = new();
     }
