@@ -33,6 +33,7 @@ FROM base AS final
 ARG APP_VERSION=0.0.0
 ENV APP_VERSION=$APP_VERSION
 WORKDIR /app
+RUN mkdir -p /app/data/keys && chown -R $APP_UID:$APP_UID /app/data
 COPY --from=publish /app/publish .
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Forester.API.dll"]
