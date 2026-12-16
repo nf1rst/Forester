@@ -1,4 +1,5 @@
 using System;
+using Forester.Application.Helper;
 using Forester.Application.Interfaces;
 using Forester.Application.Mapper;
 using Forester.Application.Services;
@@ -13,6 +14,7 @@ public static class ApplicationServiceExtensions
         services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfile>());
 
         services.AddScoped<ILogService, LogService>();
+        services.AddScoped<IFastAPIClient, FastAPIClient>();
         return services;
     }
 }
