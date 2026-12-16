@@ -6,7 +6,7 @@ using Forester.Domain.Entities;
 
 namespace Forester.Application.Helper;
 
-public class FastAPIClient(HttpClient client)
+public class FastAPIClient(HttpClient client) : IFastAPIClient
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = null };
 
@@ -39,13 +39,4 @@ public class FastAPIClient(HttpClient client)
         public string ModelNameValue { get; set; } = String.Empty;
     }
 
-    public sealed class SinglePredictionResponse
-    {
-        public int prediction { get; set; }
-    }
-
-    public sealed class BatchPredictionResponse
-    {
-        public List<int> predictions { get; set; } = new();
-    }
 }
