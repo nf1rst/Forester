@@ -1,11 +1,13 @@
 using System;
 using System.ComponentModel;
 using Forester.DAL.Data;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
@@ -20,7 +22,16 @@ public class ForesterWebFactory : WebApplicationFactory<Program>
     }
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment("Development");
+
+        builder.ConfigureAppConfiguration((cfx, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = "DataSource=:memory:",
+                ["FastAPI:BaseUrl"] = "http://localhost:8000"
+            });
+        });
 
         builder.ConfigureServices(services =>
         {
@@ -34,7 +45,10 @@ public class ForesterWebFactory : WebApplicationFactory<Program>
                 services.Remove(d);
             }
             services.AddDbContext<ForesterDBContext>(o => o.UseSqlite(connection));
+
+            services.AddDataProtection().UseEphemeralDataProtectionProvider();
         });
+
     }
     public async Task WithScope(Func<IServiceProvider, Task> action)
     {
