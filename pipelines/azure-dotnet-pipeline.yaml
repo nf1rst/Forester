@@ -47,7 +47,7 @@ steps:
   - script: dotnet test Forester.IntegrationTests --logger trx
     displayName: Integration tests
     env:
-      - ML_IMAGE: fastapi-container:latest
+      ML_IMAGE: fastapi-container:latest
 
   - script: |
       dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
