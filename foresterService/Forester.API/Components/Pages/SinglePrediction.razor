@@ -33,11 +33,11 @@
 
         @if (activeTab == "field")
         {
-            <div class="input-contain er">
+            <div class="input-container">
                 <div class="input-row">
                     <label>Elevation</label>
                     @*https://stackoverflow.com/questions/69888168/how-to-set-input-box-value-to-a-string-in-blazor-webassembly*@
-                    <inputtype="number" @bind="userInputs.Elevation" />
+                    <input type="number" @bind="userInputs.Elevation" />
                 </div>
                 <div class="input-row">
                     <label>Aspect</label>
@@ -53,7 +53,7 @@
                 </div>
                 <div class="input-row">
                     <label>Horizontal distance to hydrology</label>
-                    <inputtype="number" @bind="userInputs.Horizontal_Distance_To_Hydrology" />
+                    <input type="number" @bind="userInputs.Horizontal_Distance_To_Hydrology" />
                 </div>
                 <div class="input-row">
                     <label>Horizontal distance to roadways</label>
