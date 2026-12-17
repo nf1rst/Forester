@@ -20,71 +20,99 @@
     <AuthorizeView>
         <h2>Single Prediction</h2>
 
-        <h6>Please enter values for single prediction of cover</h6>
+        <h6>Please enter value s for single prediction of cover</h6>
+        <div class="tabs">
+            <button class="@(activeTab == "field" ? "tab active" : "tab")" @onclick="@(() => { activeTab = "field"; })">
+                Single predictions
+            </button>
+            <button class="@(activeTab == "slider" ? "tab active" : "tab")"
+                    @onclick="@(() => { activeTab = "slider"; })">
+                Batch predictions
+            </button>
+        </div>
 
-        <div class="input-container">
-            <div class="input-row">
-                <label>Elevation</label>
-                @*https://stackoverflow.com/questions/69888168/how-to-set-input-box-value-to-a-string-in-blazor-webassembly *@
-                <input type="number" @bind="userInputs.Elevation" />
+        @if (activeTab == "field")
+        {
+            <div class="input-contain er">
+                <div class="input-row">
+                    <label>Elevation</label>
+                    @*https://stackoverflow.com/questions/69888168/how-to-set-input-box-value-to-a-string-in-blazor-webassembly*@
+                    <inputtype="number" @bind="userInputs.Elevation" />
+                </div>
+                <div class="input-row">
+                    <label>Aspect</label>
+                    <input type="number" @bind="userInputs.Aspect" />
+                </div>
+                <div class="input-row">
+                    <label>Slope</label>
+                    <input type="number" @bind="userInputs.Slope" />
+                </div>
+                <div class="input-row">
+                    <label>Vertical distance to hydrology</label>
+                    <input type="number" @bind="userInputs.Vertical_Distance_To_Hydrology" />
+                </div>
+                <div class="input-row">
+                    <label>Horizontal distance to hydrology</label>
+                    <inputtype="number" @bind="userInputs.Horizontal_Distance_To_Hydrology" />
+                </div>
+                <div class="input-row">
+                    <label>Horizontal distance to roadways</label>
+                    <input type="number" @bind="userInputs.Horizontal_Distance_To_Roadways" />
+                </div>
+                <div class="input-row">
+                    <label>Hillshade at 9 am</label>
+                    <input type="number" @bind="userInputs.Hillshade_9am" />
+                </div>
+                <div class="input-row">
+                    <label>Hillshade at 12 am </label>
+                    <input type="number" @bind="userInputs.Hillshade_Noon" />
+                </div>
+                <div class="input-row">
+                    <label>Hillshade at 3 pm</label>
+                    <input type="number" @bind="userInputs.Hillshade_3pm" />
+                </div>
+                <div class="input-row">
+                    <label>Horizontal distance to fire points </label>
+                    <input type="number" @bind="userInputs.Horizontal_Distance_To_Fire_Points" />
+                </div>
+                <div class="input-row">
+                    <label>Wilderness area (1-4) </label>
+                    <input type="number" @bind="userInputs.Wilderness_Area" />
+                </div>
+                <div class="input-row">
+                    <label>Soil type (1-40) </label>
+                    <input type="number" @bind="userInputs.Soil_Type" />
+                </div>
             </div>
-            <div class="input-row">
-                <label>Aspect</label>
-                <input type="number" @bind="userInputs.Aspect" />
+        }
+        else if (activeTab == "slider")
+        {
+            <div class="slider-container">
+                @foreach (var s in sliders)
+                {
+                    <div class="slider-card">
+                        <label>@s.Label: <b>@s.Get()</b></label>
+                        <RadzenSlider TValue="int" Min="@s.Min" Max="@s.Max" Step="@s.Step.ToString()" Value="@s.Get()"
+                                      ValueChanged="@((int v) =>
+                                      s.Set(v))" Style="width: 100%;" />
+                        <div class="slider-range"><span>@s.Min</span><span>@s.Max</span></div>
+                    </div>
+                }
             </div>
-            <div class="input-row">
-                <label>Slope</label>
-                <input type="number" @bind="userInputs.Slope" />
-            </div>
-            <div class="input-row">
-                <label>Vertical distance to hydrology</label>
-                <input type="number" @bind="userInputs.Vertical_Distance_To_Hydrology" />
-            </div>
-            <div class="input-row">
-                <label>Horizontal distance to hydrology</label>
-                <input type="number" @bind="userInputs.Horizontal_Distance_To_Hydrology" />
-            </div>
-            <div class="input-row">
-                <label>Horizontal distance to roadways</label>
-                <input type="number" @bind="userInputs.Horizontal_Distance_To_Roadways" />
-            </div>
-            <div class="input-row">
-                <label>Hillshade at 9 am</label>
-                <input type="number" @bind="userInputs.Hillshade_9am" />
-            </div>
-            <div class="input-row">
-                <label>Hillshade at 12 am </label>
-                <input type="number" @bind="userInputs.Hillshade_Noon" />
-            </div>
-            <div class="input-row">
-                <label>Hillshade at 3 pm</label>
-                <input type="number" @bind="userInputs.Hillshade_3pm" />
-            </div>
-            <div class="input-row">
-                <label>Horizontal distance to fire points </label>
-                <input type="number" @bind="userInputs.Horizontal_Distance_To_Fire_Points" />
-            </div>
-            <div class="input-row">
-                <label>Wilderness area (1-4) </label>
-                <input type="number" @bind="userInputs.Wilderness_Area" />
-            </div>
-            <div class="input-row">
-                <label>Soil type (1-40) </label>
-                <input type="number" @bind="userInputs.Soil_Type" />
-            </div>
+        }
+        <div class="slider-actions">
             <button class="submit" type="button" @onclick="HandlePrediction">Submit input data</button>
             <div class="error-container">
                 <p class="error-text">@errorMessage</p>
             </div>
-
-            <div class="model-answer-area">
-                <label>Model answer: </label>
-                <p class="model-answer">@modelPredictionResult @modelVersion</p>
-            </div>
-
+        </div>
+        <div class="model-answer-area">
+            <label>Model answer: </label>
+            <p class="model-answer">@modelPredictionResult @modelVersion</p>
         </div>
     </AuthorizeView>
 </div>
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -92,6 +120,11 @@
     private string errorMessage = "";
     private int modelPredictionResult = 0;
     private string modelVersion = "";
+    private string activeTab = "field";
+    private record SliderDef(string Label, int Min, int Max, int Step, Func<int>
+                      Get, Action<int> Set);
+
+    private List<SliderDef> sliders = new();
     private async Task HandlePrediction()
     {
         try
@@ -175,5 +208,28 @@ authenticationStateTask)
     private bool HillshadeBetween0And255(int hillshade)
     {
         return (hillshade >= 0 && hillshade <= 255);
+    }
+
+    protected override void OnInitialized()
+    {
+        sliders = new()
+    {
+        new("Elevation (m)", 1800, 3900, 10, () => userInputs.Elevation, v => userInputs.Elevation = v),
+        new("Aspect (degrees)", 0, 360, 1, () => userInputs.Aspect, v => userInputs.Aspect = v),
+        new("Slope (degrees)", 0, 66, 1, () => userInputs.Slope, v => userInputs.Slope = v),
+        new("Horiz. distance to hydrology (m)", 0, 1400, 10, () => userInputs.Horizontal_Distance_To_Hydrology, v =>
+userInputs.Horizontal_Distance_To_Hydrology = v),
+        new("Vert. distance to hydrology (m)", -180, 600, 5, () => userInputs.Vertical_Distance_To_Hydrology, v =>
+userInputs.Vertical_Distance_To_Hydrology = v),
+        new("Horiz. distance to roadways (m)", 0, 7200, 50, () => userInputs.Horizontal_Distance_To_Roadways, v =>
+userInputs.Horizontal_Distance_To_Roadways = v),
+        new("Hillshade 9 am", 0, 255, 1, () => userInputs.Hillshade_9am, v => userInputs.Hillshade_9am = v),
+        new("Hillshade noon", 0, 255, 1, () => userInputs.Hillshade_Noon, v => userInputs.Hillshade_Noon = v),
+        new("Hillshade 3 pm", 0, 255, 1, () => userInputs.Hillshade_3pm, v => userInputs.Hillshade_3pm = v),
+        new("Horiz. distance to fire points (m)", 0, 7200, 50, () => userInputs.Horizontal_Distance_To_Fire_Points, v =>
+userInputs.Horizontal_Distance_To_Fire_Points = v),
+        new("Wilderness area (1-4)", 1, 4, 1, () => userInputs.Wilderness_Area, v => userInputs.Wilderness_Area = v),
+        new("Soil type (1-40)", 1, 40, 1, () => userInputs.Soil_Type, v => userInputs.Soil_Type = v),
+    };
     }
 }

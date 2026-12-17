@@ -7,6 +7,7 @@ using Forester.Domain.Entities;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -57,9 +58,12 @@ builder.Services.AddDataProtection()
 .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
 .SetApplicationName("Forester");
 
-builder.Services.AddHttpClient<FastAPIClient>(c => c.BaseAddress = new Uri(builder.Configuration["FASTAPI_URL"] ?? "http://localhost:8000/"));
+builder.Services.AddHttpClient<IFastAPIClient, FastAPIClient>(c => c.BaseAddress = new Uri(builder.Configuration["FASTAPI_URL"] ?? "http://localhost:8000/"));
+
+builder.Services.AddRadzenComponents();
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 var app = builder.Build();
+
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
