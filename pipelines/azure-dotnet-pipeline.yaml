@@ -41,6 +41,14 @@ steps:
       arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
       publishTestResults: true
 
+  - script: docker build -t fastapi-container:latest ./mlService
+    displayName: Build ML image
+
+  - script: dotnet test Forester.IntegrationTests --logger trx
+    displayName: Integration tests
+    env:
+      - ML_IMAGE: fastapi-container:latest
+
   - script: |
       dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
       if grep -E "High|Critical" vulnerable.txt; then
