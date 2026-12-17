@@ -26,7 +26,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 2%;
+    margin-top: 0.5%;
     margin-left: auto;
     margin-right: auto;
 }
@@ -36,4 +36,69 @@
     width: 70%;
     margin-left: auto;
     margin-right: auto;
+    text-align: center;
+    ;
+}
+
+.page ::deep .slider-container {
+    width: 80%;
+    margin: 2% auto 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px 30px;
+}
+
+.page ::deep .slider-card {
+    border: 1px solid orange;
+    border-radius: 6px;
+    padding: 10px 14px;
+    text-align: center;
+}
+
+.page ::deep .slider-card label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.page ::deep .slider-range {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    opacity: 0.7;
+    margin-top: 4px;
+}
+
+.page ::deep .slider-actions {
+    width: 40%;
+    margin: 2% auto;
+    text-align: center;
+}
+
+.page ::deep .slider-actions .submit {
+    width: 50%;
+}
+
+.page ::deep .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 1% 0;
+}
+
+.page ::deep .tab {
+    background: #1e1e1e;
+    color: white;
+    border: 1px solid orange;
+    padding: 6px 16px;
+}
+
+.page ::deep .tab.active {
+    background: darkorange;
+    color: black;
+}
+
+@media (max-width: 900px) {
+    .page ::deep .slider-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
