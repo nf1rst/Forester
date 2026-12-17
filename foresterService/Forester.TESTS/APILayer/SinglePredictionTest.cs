@@ -37,26 +37,36 @@ public class SinglePredictionTest : BunitContext
         int wilderness = 1,
         int soil = 1)
     {
-        var values = new[]
+        var inputsByLabel = new Dictionary<string, string>
         {
-            "2500",                      // Elevation
-            "90",                        // Aspect
-            slope.ToString(),            // Slope
-            "20",                        // Vertical distance to hydrology
-            "100",                       // Horizontal distance to hydrology
-            "500",                       // Horizontal distance to roadways
-            hillshade9am.ToString(),     // Hillshade 9am
-            hillshadeNoon.ToString(),    // Hillshade noon
-            hillshade3pm.ToString(),     // Hillshade 3pm
-            "1000",                      // Horizontal distance to fire points
-            wilderness.ToString(),       // Wilderness area
-            soil.ToString()              // Soil type
+            ["Elevation"] = "2500",
+            ["Aspect"] = "90",
+            ["Slope"] = slope.ToString(),
+            ["Vertical distance to hydrology"] = "20",
+            ["Horizontal distance to hydrology"] = "100",
+            ["Horizontal distance to roadways"] = "500",
+            ["Hillshade at 9 am"] = hillshade9am.ToString(),
+            ["Hillshade at 12 am"] = hillshadeNoon.ToString(),
+            ["Hillshade at 3 pm"] = hillshade3pm.ToString(),
+            ["Horizontal distance to fire points"] = "1000",
+            ["Wilderness area (1-4)"] = wilderness.ToString(),
+            ["Soil type (1-40)"] = soil.ToString(),
         };
 
-        for (int i = 0; i < values.Length; i++)
+        foreach (var entry in inputsByLabel)
         {
-            cut.FindAll("input[type=number]")[i].Change(values[i]);
+            cut.InvokeAsync(() =>
+            {
+                var row = cut.FindAll(".input-container .input-row")
+                    .First(r =>
+                        r.QuerySelector("label")?.TextContent.Trim() == entry.Key);
+
+                var input = row.QuerySelector("input[type=number]");
+
+                input!.Change(entry.Value);
+            });
         }
+
     }
     private static async Task Submit(IRenderedComponent<SinglePrediction> cut)
     {
