@@ -92,12 +92,14 @@ def main():
     base_dir = Path(__file__).resolve().parent.parent
     input_file = base_dir / "data" / "covtype.data"
 
+    DATA_PATH = os.getenv("TRAIN_DATA_PATH", input_file)
+
     if not input_file.exists():
         raise FileNotFoundError(
-            f"The file {input_file} has not been found, try running the dvc pull to get files locally"
+            f"The file {DATA_PATH} has not been found, try running the dvc pull to get files locally"
         )
 
-    df = pd.read_csv(input_file, header=None)
+    df = pd.read_csv(DATA_PATH, header=None)
 
     d = process_data(df)
 
