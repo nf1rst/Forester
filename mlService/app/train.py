@@ -93,10 +93,12 @@ def main():
     input_file = base_dir / "data" / "covtype.data"
 
     DATA_PATH = os.getenv("TRAIN_DATA_PATH", input_file)
+    print(f"Training on: {DATA_PATH}")
 
-    if not input_file.exists():
+    if not DATA_PATH.exists():
         raise FileNotFoundError(
-            f"The file {DATA_PATH} has not been found, try running the dvc pull to get files locally"
+            f"The file {DATA_PATH} has not been found. "
+            "Locally, run `dvc pull`; in CI, check TRAIN_DATA_PATH."
         )
 
     df = pd.read_csv(DATA_PATH, header=None)

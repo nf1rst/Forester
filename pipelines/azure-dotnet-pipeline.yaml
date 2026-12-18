@@ -46,6 +46,16 @@ steps:
     displayName: Start services (compose)
 
   - script: |
+      echo "Commit: $(Build.SourceVersion)"
+      pwd
+      ls -la mlService/data
+      git ls-files mlService/data
+      cat -A <<< "$TRAIN_DATA_PATH"
+    displayName: Debug data path
+    env:
+      TRAIN_DATA_PATH: $(Build.SourcesDirectory)/mlService/data/sample.csv
+
+  - script: |
       python3 -m venv .venv
       . .venv/bin/activate
       pip install -r mlService/requirements.txt
