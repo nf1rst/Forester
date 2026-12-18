@@ -41,22 +41,34 @@ steps:
       arguments: '-c $(buildConfiguration) --no-build --collect:"XPlat code coverage"'
       publishTestResults: true
 
-  - script: docker compose -f docker-compose.yaml up -d --wait
-    displayName: Start ML service (compose)
+  - script: docker compose -f docker-compose.yaml up -d --build --wait
+    displayName: Start services (compose)
 
-  - task: DotNetCoreCLI@2
-    displayName: "Integrations tests (compose)"
-    inputs:
-      command: test
-      projects: "foresterService/Forester.IntegrationTests/Forester.IntegrationTests.csproj"
-      arguments: "-c $(buildConfiguration) --no-build"
-      publishTestResults: true
+  - script: >
+      dotnet test foresterService/Forester.IntegrationTests/Forester.IntegrationTests.csproj
+      -c $(buildConfiguration) --no-build
+      --logger "trx;LogFileName=integration.trx"
+      --results-directory $(Agent.TempDirectory)/it
+      --blame-hang-timeout 3m
+    displayName: Integration tests
     env:
       ML_URL: http://localhost:8000
 
+  - script: docker compose -f docker-compose.yaml logs
+    displayName: Compose logs
+    condition: failed()
+
   - script: docker compose -f docker-compose.yaml down
-    displayName: Stop ML service
+    displayName: Stop services
     condition: always()
+
+  - task: PublishTestResults@2
+    displayName: Publish integration results
+    condition: always()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: "$(Agent.TempDirectory)/it/*.trx"
+      failTaskOnMissingResultsFile: true
 
   - script: |
       dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
