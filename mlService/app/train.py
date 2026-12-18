@@ -29,8 +29,11 @@ def process_data(data: DataFrame):
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
+    KNN_TRAIN_SIZE = int(os.getenv("KNN_TRAIN_SIZE", "30000"))
+    train_size = min(KNN_TRAIN_SIZE, len(X) - 1)
+
     X_train_knn, _, y_train_knn, _ = train_test_split(
-        X_train, y_train, train_size=30000, random_state=42, stratify=y_train
+        X_train, y_train, train_size=train_size, random_state=42, stratify=y_train
     )
     return {
         "X_train": X_train,
