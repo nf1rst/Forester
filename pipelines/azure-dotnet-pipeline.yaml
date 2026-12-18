@@ -68,6 +68,12 @@ steps:
       exit 1
     displayName: Wait for ML service
 
+  - script: |
+      docker compose -f docker-compose.yaml logs --tail=60 fastapi-container
+      curl -s localhost:8000/version
+    displayName: Debug ML service
+    condition: always()
+
   - script: >
       dotnet test foresterService/Forester.IntegrationTests/Forester.IntegrationTests.csproj
       -c $(buildConfiguration) --no-build
