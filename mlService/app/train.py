@@ -92,7 +92,7 @@ def main():
     base_dir = Path(__file__).resolve().parent.parent
     input_file = base_dir / "data" / "covtype.data"
 
-    DATA_PATH = os.getenv("TRAIN_DATA_PATH", input_file)
+    DATA_PATH = Path(os.getenv("TRAIN_DATA_PATH", input_file))
     print(f"Training on: {DATA_PATH}")
 
     if not DATA_PATH.exists():
