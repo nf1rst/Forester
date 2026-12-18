@@ -83,6 +83,13 @@ steps:
     displayName: Stop services
     condition: always()
 
+  - script: |
+      docker compose -f docker-compose.yaml down -v --remove-orphans
+      docker run --rm -v "$(Build.SourcesDirectory)":/ws alpine \
+        sh -c "rm -rf /ws/forester-data /ws/mlflow-data"
+    displayName: Stop services and remove data
+    condition: always()
+
   - task: PublishTestResults@2
     displayName: Publish integration results
     condition: always()
