@@ -24,7 +24,7 @@ def load_champion():
         try:
             client.get_model_version_by_alias(NAME, "champion")
         except MlflowException:
-            versions = client.search_model_versions(f"name={NAME}")
+            versions = client.search_model_versions(f"name='{NAME}'")
             if not versions:
                 print("No trained models in the registry yet")
                 return
@@ -36,6 +36,7 @@ def load_champion():
         model_name_alias = f"{NAME} v{version.version} (champion)"
     except MlflowException as e:
         print(f"WARNING: could not load the champion model: {e}")
+        model = None
 
 
 load_champion()
@@ -56,7 +57,7 @@ class InputData(BaseModel):
     Soil_Type: int
 
 
-@app.get("/")
+@app.get("/health")
 def home():
     return {
         "message": "The model is ready for your predictions",
