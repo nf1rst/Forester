@@ -46,3 +46,7 @@ services:
     depends_on:
       fastapi-container:
         condition: service_started
+
+volumes:
+  mlflow-data:
+  forester-data:

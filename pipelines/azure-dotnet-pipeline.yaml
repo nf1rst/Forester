@@ -20,6 +20,7 @@ variables:
 steps:
   - checkout: self
     fetchDepth: 0
+    clean: true
 
   - task: UseDotNet@2
     displayName: "Use .NET 10 SDK"
@@ -78,10 +79,6 @@ steps:
   - script: docker compose -f docker-compose.yaml logs
     displayName: Compose logs
     condition: failed()
-
-  - script: docker compose -f docker-compose.yaml down
-    displayName: Stop services
-    condition: always()
 
   - script: |
       docker compose -f docker-compose.yaml down -v --remove-orphans
