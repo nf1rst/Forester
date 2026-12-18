@@ -44,6 +44,27 @@ steps:
   - script: docker compose -f docker-compose.yaml up -d --build --wait
     displayName: Start services (compose)
 
+  - script: |
+      python3 -m venv .venv
+      . .venv/bin/activate
+      pip install -r mlService/requirements.txt
+      python mlService/train.py
+    displayName: Train and register model
+    env:
+      MLFLOW_TRACKING_URI: http://localhost:5001
+
+  - script: docker compose -f docker-compose.yaml restart fastapi-container
+    displayName: Reload model in ML service
+
+  - script: |
+      for i in $(seq 1 30); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" localhost:8000/health)
+        [ "$code" = "200" ] && exit 0
+        sleep 2
+      done
+      exit 1
+    displayName: Wait for ML service
+
   - script: >
       dotnet test foresterService/Forester.IntegrationTests/Forester.IntegrationTests.csproj
       -c $(buildConfiguration) --no-build
