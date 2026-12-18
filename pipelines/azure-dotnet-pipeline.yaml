@@ -20,6 +20,7 @@ variables:
 steps:
   - checkout: self
     fetchDepth: 0
+    clean: true
 
   - task: UseDotNet@2
     displayName: "Use .NET 10 SDK"
@@ -38,16 +39,80 @@ steps:
     inputs:
       command: test
       projects: "foresterService/Forester.TESTS/Forester.TESTS.csproj"
-      arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
+      arguments: '-c $(buildConfiguration) --no-build --collect:"XPlat code coverage"'
       publishTestResults: true
 
-  - script: docker build -t fastapi-container:latest ./mlService
-    displayName: Build ML image
+  - script: docker compose -f docker-compose.yaml up -d --build --wait
+    displayName: Start services (compose)
 
-  - script: dotnet test Forester.IntegrationTests --logger trx
+  - script: |
+      echo "Commit: $(Build.SourceVersion)"
+      pwd
+      ls -la mlService/data
+      git ls-files mlService/data
+      cat -A <<< "$TRAIN_DATA_PATH"
+    displayName: Debug data path
+    env:
+      TRAIN_DATA_PATH: $(Build.SourcesDirectory)/mlService/data/sample.csv
+
+  - script: |
+      python3 -m venv .venv
+      . .venv/bin/activate
+      pip install -r mlService/requirements.txt
+      python mlService/app/train.py
+      python mlService/app/promote.py
+    displayName: Train and register model
+    env:
+      MLFLOW_TRACKING_URI: http://localhost:5001
+      TRAIN_DATA_PATH: $(Build.SourcesDirectory)/mlService/data/sample.csv
+      KNN_TRAIN_SIZE: "56"
+
+  - script: docker compose -f docker-compose.yaml restart fastapi-container
+    displayName: Reload model in ML service
+
+  - script: |
+      for i in $(seq 1 30); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" localhost:8000/health)
+        [ "$code" = "200" ] && exit 0
+        sleep 2
+      done
+      exit 1
+    displayName: Wait for ML service
+
+  - script: |
+      docker compose -f docker-compose.yaml logs --tail=60 fastapi-container
+      curl -s localhost:8000/version
+    displayName: Debug ML service
+    condition: always()
+
+  - script: >
+      dotnet test foresterService/Forester.IntegrationTests/Forester.IntegrationTests.csproj
+      -c $(buildConfiguration) --no-build
+      --logger "trx;LogFileName=integration.trx"
+      --results-directory $(Agent.TempDirectory)/it
+      --blame-hang-timeout 3m
     displayName: Integration tests
     env:
-      - ML_IMAGE: fastapi-container:latest
+      ML_URL: http://localhost:8000
+
+  - script: docker compose -f docker-compose.yaml logs
+    displayName: Compose logs
+    condition: failed()
+
+  - script: |
+      docker compose -f docker-compose.yaml down -v --remove-orphans
+      docker run --rm -v "$(Build.SourcesDirectory)":/ws alpine \
+        sh -c "rm -rf /ws/forester-data /ws/mlflow-data"
+    displayName: Stop services and remove data
+    condition: always()
+
+  - task: PublishTestResults@2
+    displayName: Publish integration results
+    condition: always()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: "$(Agent.TempDirectory)/it/*.trx"
+      failTaskOnMissingResultsFile: true
 
   - script: |
       dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
