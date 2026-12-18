@@ -8,7 +8,7 @@ assert df.iloc[:, -1].between(1, 7).all(), "Last column is not a 1-7 cover type"
 
 target = df.iloc[:, -1]
 sample = pd.concat(
-    [g.sample(min(len(g), 150), random_state=42) for _, g in df.groupby(target)]
+    [g.sample(min(len(g), 50), random_state=42) for _, g in df.groupby(target)]
 )
 sample = sample.sample(frac=1, random_state=42)  # shuffle
 
