@@ -41,13 +41,22 @@ steps:
       arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
       publishTestResults: true
 
-  - script: docker build -t fastapi-container:latest ./mlService
-    displayName: Build ML image
+  - script: docker compose -f docker-compose.yaml up -d --wait
+    displayName: Start ML service (compose)
 
-  - script: dotnet test Forester.IntegrationTests --logger trx
-    displayName: Integration tests
+  - task: DotNetCoreCLI@2
+    displayName: "Integrations tests (compose)"
+    inputs:
+      command: test
+      projects: "foresterService/Forester.IntegrationTests/Forester.IntegrationTests.csproj"
+      arguments: "-c $(buildConfiguration) --no-build"
+      publishTestResults: true
     env:
-      ML_IMAGE: fastapi-container:latest
+      ML_URL: http://localhost:8080
+
+  - script: docker compose -f docker-compose.yaml down
+    displayName: Stop ML service
+    condition: always()
 
   - script: |
       dotnet list $(solution) package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt

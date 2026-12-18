@@ -21,10 +21,15 @@ public class MLServiceFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        var externalUrl = Environment.GetEnvironmentVariable("ML_URL");
+        if (!string.IsNullOrEmpty(externalUrl))
+        {
+            HttpClient = new HttpClient { BaseAddress = new Uri(externalUrl) };
+        }
         await container.StartAsync();
         HttpClient = new HttpClient()
         {
-            BaseAddress = new Uri($"http://localhost:{container.GetMappedPublicPort(2026)}")
+            BaseAddress = new Uri($"http://localhost:{container.GetMappedPublicPort(8000)}")
         };
     }
 }
