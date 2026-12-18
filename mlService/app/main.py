@@ -56,7 +56,7 @@ class InputData(BaseModel):
     Soil_Type: int
 
 
-@app.get("/")
+@app.get("/health")
 def home():
     return {
         "message": "The model is ready for your predictions",

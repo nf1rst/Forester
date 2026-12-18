@@ -38,7 +38,7 @@ steps:
     inputs:
       command: test
       projects: "foresterService/Forester.TESTS/Forester.TESTS.csproj"
-      arguments: '-c $(buildConfiguration) --no-build --collect: "XPlat code coverage"'
+      arguments: '-c $(buildConfiguration) --no-build --collect:"XPlat code coverage"'
       publishTestResults: true
 
   - script: docker compose -f docker-compose.yaml up -d --wait
@@ -52,7 +52,7 @@ steps:
       arguments: "-c $(buildConfiguration) --no-build"
       publishTestResults: true
     env:
-      ML_URL: http://localhost:8080
+      ML_URL: http://localhost:8000
 
   - script: docker compose -f docker-compose.yaml down
     displayName: Stop ML service

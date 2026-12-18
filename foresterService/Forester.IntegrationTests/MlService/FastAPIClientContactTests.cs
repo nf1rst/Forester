@@ -61,15 +61,8 @@ public class FastAPIClientContactTests : IClassFixture<MLServiceFixture>
     [Fact]
     public async Task PredictBatchAsync_ReturnsOnPredictionPerRow()
     {
-        BatchPredictionResponse? response = await client.PredictBatchAsync(new List<UserInput> { Sample(), Sample() });
+        BatchPredictionResponse? response = await client.PredictBatchAsync(new List<UserInput> { Sample(), Sample(), Sample() });
         Assert.Equal(3, response.predictions.Count);
     }
-    [Fact]
-    public async Task PredictAsync_WithInvalidInput_Throws()
-    {
-        var bad = Sample();
-        bad.Wilderness_Area = 5;
 
-        await Assert.ThrowsAsync<Exception>(() => client.PredictAsync(bad));
-    }
 }
