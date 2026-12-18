@@ -65,6 +65,7 @@ steps:
     env:
       MLFLOW_TRACKING_URI: http://localhost:5001
       TRAIN_DATA_PATH: $(Build.SourcesDirectory)/mlService/data/sample.csv
+      KNN_TRAIN_SIZE: "56"
 
   - script: docker compose -f docker-compose.yaml restart fastapi-container
     displayName: Reload model in ML service
