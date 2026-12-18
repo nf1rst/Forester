@@ -50,6 +50,7 @@ steps:
       . .venv/bin/activate
       pip install -r mlService/requirements.txt
       python mlService/app/train.py
+      python mlService/app/promote.py
     displayName: Train and register model
     env:
       MLFLOW_TRACKING_URI: http://localhost:5001
