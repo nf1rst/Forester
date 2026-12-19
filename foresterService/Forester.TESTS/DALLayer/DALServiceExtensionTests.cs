@@ -1,4 +1,7 @@
 using System;
+using Forester.Application.Extensions;
+using Forester.Application.Helper;
+using Forester.Application.Interfaces;
 using Forester.DAL.Data;
 using Forester.DAL.Extensions;
 using Forester.DAL.Repos;
@@ -16,7 +19,10 @@ public class DALServiceExtensionTests
 
         services.AddDbContext<ForesterDBContext>(o => o.UseSqlite("DataSouce=:memory:"));
 
+        services.AddHttpClient();
+
         services.SetDALServices("DataSouce=:memory:");
+        services.SetApplicationServices();
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -38,6 +44,8 @@ public class DALServiceExtensionTests
 
         Assert.IsType<UnitOfWork>(sp.GetRequiredService<IUnitOfWork>());
         Assert.IsType<LogRepository>(sp.GetRequiredService<ILogRepository>());
+        Assert.NotNull(sp.GetRequiredService<ILogService>());
+        Assert.NotNull(sp.GetRequiredService<IFastAPIClient>());
     }
     [Fact]
     public void ScopedServices_AreSharedInsideOneScope_ButNotAcrossScopes()
