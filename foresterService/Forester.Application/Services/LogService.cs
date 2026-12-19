@@ -25,7 +25,7 @@ public class LogService : ILogService
     public async Task LogUserBatchPredictionRequest(string fileName, long fileSize, string username)
     {
         string text = $"Filename: {fileName},  FileSize: {fileSize}";
-        Log log = new() { Text = text, LogTypeID = 1, UserUsername = username };
+        Log log = new() { Text = text, LogTypeID = 2, UserUsername = username };
         await uow.Logs.InsertLogAsync(log);
         await uow.SaveChangesAsync();
     }

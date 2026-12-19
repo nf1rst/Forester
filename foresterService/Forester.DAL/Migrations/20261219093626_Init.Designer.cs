@@ -11,14 +11,14 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Forester.DAL.Migrations
 {
     [DbContext(typeof(ForesterDBContext))]
-    [Migration("20261125150940_Init")]
+    [Migration("20261219093626_Init")]
     partial class Init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Forester.Domain.Entities.Log", b =>
                 {
@@ -109,7 +109,12 @@ namespace Forester.DAL.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "User Activity"
+                            Name = "Single prediction"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Batch prediction"
                         });
                 });
 

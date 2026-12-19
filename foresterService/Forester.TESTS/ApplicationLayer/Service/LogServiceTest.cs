@@ -95,4 +95,12 @@ public class LogServiceTest
         await logService.GetAllLogsByUserUsername(userUsername);
         uow.Verify(u => u.Logs.GetAllLogsByUserUsername(userUsername), Times.Once);
     }
+
+    [Fact]
+    public async Task LogUserPredictionRequest_ShouldInsertValidUserRequest()
+    {
+        await logService.LogUserPredictionRequest(new UserInput(), 4, "username");
+        var foundLogs = await logService.GetAllLogsByUserUsername("username");
+        Assert.Equal(2, foundLogs.Count());
+    }
 }
