@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
 namespace Forester.DAL.Migrations
 {
     /// <inheritdoc />
@@ -213,7 +215,11 @@ namespace Forester.DAL.Migrations
             migrationBuilder.InsertData(
                 table: "LogType",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 1, "User Activity" });
+                values: new object[,]
+                {
+                    { 1, "Single prediction" },
+                    { 2, "Batch prediction" }
+                });
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetRoleClaims_RoleId",
