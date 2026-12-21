@@ -1,3 +1,4 @@
+using System.Reflection;
 using Forester.API.Components;
 using Forester.Application.Extensions;
 using Forester.Application.Helper;
@@ -103,5 +104,14 @@ app.MapControllers();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapGet("/version", () => Results.Ok(new
+{
+    appVersion = Environment.GetEnvironmentVariable("APP_VERSION") ?? "unknown",
+    assemblyVersion = Assembly.GetEntryAssembly()!
+    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+})).AllowAnonymous();
+
+app.MapGet("/health", () => Results.Ok("ok")).AllowAnonymous();
 
 app.Run();

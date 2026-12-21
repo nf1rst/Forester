@@ -1,0 +1,56 @@
+services:
+  mlflow-server:
+    image: ${DOCKERHUB_USER:?DOCKERHUB_USER is not set}/mlflow-server:${APP_VERSION:?APP_VERSION is not set}
+    restart: unless-stopped
+    ports:
+      - "${MLFLOW_PORT:?MLFLOW_PORT is not set}:5001"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  fastapi-container:
+    image: ${DOCKERHUB_USER}/ml-service:${APP_VERSION}
+    restart: unless-stopped
+    ports:
+      - "${FASTAPI_PORT:?FASTAPI_PORT is not set}:8000"
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow-server:5001
+      ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:?ML_SERVICE_API_KEY is not set}
+    depends_on:
+      mlflow-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  forester-web-application:
+    image: ${DOCKERHUB_USER}/forester-service:${APP_VERSION}
+    restart: unless-stopped
+    user: "0:0"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /app/data/keys && chown -R 1654:1654 /app/data && exec su -s /bin/sh -c "dotnet Forester.API.dll" app
+    ports:
+      - "${FORESTER_PORT:?FORESTER_PORT is not set}:8080"
+    environment:
+      FORESTER_DATA_DIR: /app/data
+      FASTAPI_URL: http://fastapi-container:8000/
+      ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:?ML_SERVICE_API_KEY is not set}
+    volumes:
+      - forester-data:/app/data
+    depends_on:
+      fastapi-container:
+        condition: service_started
+
+volumes:
+  mlflow-data:
+  forester-data:

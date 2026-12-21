@@ -47,6 +47,8 @@ stages:
 
                     export DOCKERHUB_USER="$(dockerhub.user)"
                     export FORESTER_PORT="${{ parameters.foresterPort }}"
+                    export FASTAPI_PORT=$((FORESTER_PORT + 1))
+                    export MLFLOW_PORT=$((FORESTER_PORT + 2))
 
                     deploy() {
                       APP_VERSION="$1" docker compose -p "$PROJECT" -f docker-compose.deploy.yaml pull &&
@@ -75,5 +77,4 @@ stages:
                     fi
                   displayName: Deploy, smoke test, roll back on failure
                   env:
-                    JWT_KEY: $(JWT-KEY)
-                    ML_SERVICE_API_KEY: $(ML-SERVICE-API-KEY)
+                    ML_SERVICE_API_KEY: $(ML_SERVICE_API_KEY)
