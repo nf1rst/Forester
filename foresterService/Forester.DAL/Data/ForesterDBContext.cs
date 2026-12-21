@@ -22,6 +22,7 @@ public class ForesterDBContext : IdentityDbContext<User>
 
         builder.Entity<LogType>()
         .HasData(
-           new LogType() { Id = 1, Name = "User Activity" });
+           new LogType() { Id = 1, Name = "Single prediction" },
+           new LogType() { Id = 2, Name = "Batch prediction" });
     }
 }
