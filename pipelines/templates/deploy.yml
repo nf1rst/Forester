@@ -17,7 +17,7 @@ stages:
   - stage: ${{ parameters.stageName }}
     displayName: Deploy to ${{ parameters.azdoEnvironment }}
     dependsOn: ${{ parameters.dependsOn }}
-    condition: and(succeeded(), eq(dependencies.Build.outputs['build.version.isNewVersion'], 'true'))
+    condition: and(succeeded(), eq(dependencies.Build.outputs['build.version.isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
       - deployment: deploy
         displayName: Deploy ${{ parameters.azdoEnvironment }}
