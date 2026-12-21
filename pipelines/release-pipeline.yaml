@@ -138,7 +138,7 @@ stages:
   - template: templates/deploy.yml
     parameters:
       stageName: Dev
-      azdoEnvironment: dev
+      azdoEnvironment: dev-test
       infisicalEnv: dev
       composeProject: forester-dev
       foresterPort: 18080
@@ -147,7 +147,7 @@ stages:
   - template: templates/deploy.yml
     parameters:
       stageName: Prod
-      azdoEnvironment: prod
+      azdoEnvironment: prod-test
       infisicalEnv: prod
       composeProject: forester-prod
       foresterPort: 28080
