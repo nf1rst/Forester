@@ -94,13 +94,27 @@ Run the Web application from an IDE
 
 ### Container start 
 
-To start the application, a token from the Infisical key vault is needed. Simply running the `docker compose up --build` or `docker compose down -v` is not possible and will result in an error
+For starting the container locally the docker-compose.yaml is used.
 
+Running the application requires a key from the Infisical vault. For demonstration purposes, if the application is started locally and the key has not been injected, the application uses a local key instead of the real one. The key is set in the docker-compose.yaml.
+
+To use the application with the local key run 
+```bash
+docker compose up --build
+
+docker compose down -v
+```
+
+To start the application with a real key, Infisical secrets needs to be injected into the code first.
+
+The docker-compose.deploy.yaml can only use these keys and results in the following errror if they are not fetched: 
 ```text
 error while interpolating services.fastapi-container.environment.[]: required variable ML_SERVICE_API_KEY is missing a value: ML_SERVICE_API_KEY is not set
 error while interpolating services.forester-web-application.environment.[]: required variable ML_SERVICE_API_KEY is missing a value: ML_SERVICE_API_KEY is not set
 ```
 
+
+## With Infisical Secret Keys (optional for local starting)
 Install Infisical CLI:
 ```bash
 curl -1sLf 'https://artifacts-cli.infisical.com/setup.deb.sh' | sudo -E bash
