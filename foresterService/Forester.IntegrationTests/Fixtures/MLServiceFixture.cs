@@ -12,6 +12,9 @@ public class MLServiceFixture
     public MLServiceFixture()
     {
         var url = Environment.GetEnvironmentVariable("ML_URL") ?? "http://localhost:8000";
+        var key = Environment.GetEnvironmentVariable("ML_SERVICE_API_KEY") ?? "local-dev-key";
+
         HttpClient = new HttpClient { BaseAddress = new Uri(url) };
+        HttpClient.DefaultRequestHeaders.Add("X-API-Key", key);
     }
 }
