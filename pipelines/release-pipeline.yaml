@@ -11,11 +11,11 @@ pool:
 
 variables:
   - name: forester.image
-    value: forester-service
+    value: forester-web-service
   - name: ml.image
-    value: ml-service
+    value: forester-ml-service
   - name: mlflow.image
-    value: mlflow-server
+    value: forester-mlflow-server
   - name: dockerhub.user
     value: mrtavzornik
   - name: infisical.projectId
@@ -155,7 +155,7 @@ stages:
   - template: templates/deploy.yml
     parameters:
       stageName: Dev
-      azdoEnvironment: dev-test
+      azdoEnvironment: Development
       infisicalEnv: dev
       composeProject: forester-dev
       foresterPort: 18080
@@ -164,7 +164,7 @@ stages:
   - template: templates/deploy.yml
     parameters:
       stageName: Prod
-      azdoEnvironment: prod-test
+      azdoEnvironment: Production
       infisicalEnv: prod
       composeProject: forester-prod
       foresterPort: 28080
