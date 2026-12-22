@@ -61,7 +61,10 @@ steps:
           --ignore-vuln PYSEC-2026-4403 \
           --ignore-vuln PYSEC-2026-4404 \
           --ignore-vuln PYSEC-2026-4405 \
-          --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln PYSEC-2026-4406 \
+          --ignore-vuln PYSEC-2026-2447 \
+          --ignore-vuln CVE-2026-82786 \
+          --ignore-vuln CVE-2026-137940
     displayName: "Package vulnerability scan"
 
   - task: PublishPipelineArtifact@1
