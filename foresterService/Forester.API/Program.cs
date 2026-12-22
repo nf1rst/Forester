@@ -1,3 +1,4 @@
+using System.Reflection;
 using Forester.API.Components;
 using Forester.Application.Extensions;
 using Forester.Application.Helper;
@@ -58,8 +59,14 @@ builder.Services.AddDataProtection()
 .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
 .SetApplicationName("Forester");
 
-builder.Services.AddHttpClient<IFastAPIClient, FastAPIClient>(c => c.BaseAddress = new Uri(builder.Configuration["FASTAPI_URL"] ?? "http://localhost:8000/"));
+var mlKey = builder.Configuration["ML_SERVICE_API_KEY"];
 
+builder.Services.AddHttpClient<IFastAPIClient, FastAPIClient>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["FASTAPI_URL"] ?? "http://localhost:8000/");
+    if (!string.IsNullOrEmpty(mlKey))
+        c.DefaultRequestHeaders.Add("X-API-Key", mlKey);
+});
 builder.Services.AddRadzenComponents();
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 var app = builder.Build();
@@ -97,5 +104,14 @@ app.MapControllers();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapGet("/version", () => Results.Ok(new
+{
+    appVersion = Environment.GetEnvironmentVariable("APP_VERSION") ?? "unknown",
+    assemblyVersion = Assembly.GetEntryAssembly()!
+    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+})).AllowAnonymous();
+
+app.MapGet("/health", () => Results.Ok("ok")).AllowAnonymous();
 
 app.Run();

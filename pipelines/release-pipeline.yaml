@@ -11,110 +11,161 @@ pool:
 
 variables:
   - name: forester.image
-    value: forester-service
+    value: forester-web-service
   - name: ml.image
-    value: ml-service
+    value: forester-ml-service
+  - name: mlflow.image
+    value: forester-mlflow-server
+  - name: dockerhub.user
+    value: mrtavzornik
   - name: infisical.projectId
-    value: 4abca00c-0835-4ee4-8845-5e028f8be065
-  - name: infisical.env
-    value: prod
-  - name: INFISICAL_API_URL
-    value: https://eu.infisical.com
+    value: 07511ade-05f0-4ee0-b46f-2f710aa9ade2
 
-steps:
-  - checkout: self
-    fetchDepth: 0
-    persistCredentials: true
-    clean: true
+stages:
+  - stage: Build
+    displayName: Version, build and push
+    jobs:
+      - job: build
+        steps:
+          - checkout: self
+            fetchDepth: 0
+            persistCredentials: true
+            clean: true
 
-  - bash: |
-      if ! command -v infisical > /dev/null; then
-        npm install -g @infisical/cli
-      fi
-      infisical --version
-    displayName: Install Infisical CLI (if missing)
+          - bash: |
+              curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.18.4/gitleaks_8.18.4_linux_x64.tar.gz \
+                | tar -xz -C "$(Agent.TempDirectory)" gitleaks
+              "$(Agent.TempDirectory)/gitleaks" detect --source . --redact --exit-code 1
+            displayName: Gitleaks (full git history)
 
-  - task: InfisicalSecrets@0
-    displayName: Fetch Dockerhub username from Infisical
-    inputs:
-      infisicalConnection: "Infisical-EU"
-      projectId: "07511ade-05f0-4ee0-b46f-2f710aa9ade2"
-      environment: "dev"
-      secretPath: /
+          - task: InfisicalSecrets@0
+            displayName: Fetch Docker Hub secrets from Infisical
+            inputs:
+              infisicalConnection: Infisical-EU
+              projectId: $(infisical.projectId)
+              environment: dev
+              secretPath: /
 
-  - bash: |
-      LAST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
+          - bash: |
+              LAST_TAG=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
 
-      if [ -z "$LAST_TAG" ]; then
-        BASE="0.0.0"; RANGE="HEAD"
-      else
-        BASE="${LAST_TAG#v}"; RANGE="$LAST_TAG..HEAD"
-      fi
+              if [ -z "$LAST_TAG" ]; then
+                BASE="0.0.0"; RANGE="HEAD"
+              else
+                BASE="${LAST_TAG#v}"; RANGE="$LAST_TAG..HEAD"
+              fi
 
-      IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
-      MESSAGES=$(git log $RANGE --pretty=%B)
+              IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+              MESSAGES=$(git log $RANGE --pretty=%B)
 
-      if echo "$MESSAGES" | grep -Eiq 'breaking[ -]change|(^|: )[a-z]+(\(.+\))?!:'; then
-        MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0
-      elif echo "$MESSAGES" | grep -Eiq '(^|: )feat(ure)?(\(.+\))?:'; then
-        MINOR=$((MINOR+1)); PATCH=0
-      elif echo "$MESSAGES" | grep -Eiq '(^|: )fix(\(.+\))?:'; then
-        PATCH=$((PATCH+1))
-      else
-        echo "No feat/fix/breaking commits since ${LAST_TAG:-the start}, version stays $BASE"
-      fi
+              if echo "$MESSAGES" | grep -Eiq 'breaking[ -]change|(^|: )[a-z]+(\(.+\))?!:'; then
+                MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0
+              elif echo "$MESSAGES" | grep -Eiq '(^|: )feat(ure)?(\(.+\))?:'; then
+                MINOR=$((MINOR+1)); PATCH=0
+              elif echo "$MESSAGES" | grep -Eiq '(^|: )fix(\(.+\))?:'; then
+                PATCH=$((PATCH+1))
+              else
+                echo "No feat/fix/breaking commits since ${LAST_TAG:-the start}, version stays $BASE"
+              fi
 
-      VERSION="$MAJOR.$MINOR.$PATCH"
-      echo "Last tag: ${LAST_TAG:-none}, calculated version: $VERSION"
-      echo "##vso[task.setvariable variable=appVersion]$VERSION"
+              VERSION="$MAJOR.$MINOR.$PATCH"
+              echo "Last tag: ${LAST_TAG:-none}, calculated version: $VERSION"
 
-      if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
-        echo "Tag v$VERSION already exists, nothing new to release"
-        echo "##vso[task.setvariable variable=isNewVersion]false"
-      else
-        echo "##vso[task.setvariable variable=isNewVersion]true"
-        echo "##vso[build.updatebuildnumber]v$VERSION"
-      fi
-    displayName: Calculate version and check for existing tag
+              if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+                echo "Tag v$VERSION already exists, nothing new to release"
+                NEW=false
+              else
+                NEW=true
+                echo "##vso[build.updatebuildnumber]v$VERSION"
+              fi
 
-  - bash: |
-      if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
-        echo "##vso[task.logissue type=error]Docker Hub secrets are empty. Check the key names in Infisical."
-        exit 1
-      fi
+              # plain variables for later steps of THIS job
+              echo "##vso[task.setvariable variable=appVersion]$VERSION"
+              echo "##vso[task.setvariable variable=isNewVersion]$NEW"
+              # output variables, so the deploy stages can read them
+              echo "##vso[task.setvariable variable=appVersion;isOutput=true]$VERSION"
+              echo "##vso[task.setvariable variable=isNewVersion;isOutput=true]$NEW"
+            name: version
+            displayName: Calculate version and check for existing tag
 
-      echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          - bash: |
+              # Azure DevOps does NOT stop a bash step when a command fails in the middle, so a failed
+              # push could still end "green". This makes any failing command fail the step.
+              set -euo pipefail
 
-      docker build --build-arg APP_VERSION=$(appVersion) \
-        -t $DOCKERHUB_USERNAME/$(forester.image):$(appVersion) \
-        -t $DOCKERHUB_USERNAME/$(forester.image):latest \
-        foresterService
+              if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
+                echo "##vso[task.logissue type=error]Docker Hub secrets are empty. Check the key names in Infisical."
+                exit 1
+              fi
 
-      docker build --build-arg APP_VERSION=$(appVersion) \
-        -t $DOCKERHUB_USERNAME/$(ml.image):$(appVersion) \
-        -t $DOCKERHUB_USERNAME/$(ml.image):latest \
-        mlService
+              # docker on WSL sometimes fails with "error getting credentials"; retry before giving up
+              retry() {
+                local n=1 max=$1; shift
+                until "$@"; do
+                  if [ "$n" -ge "$max" ]; then
+                    echo "##vso[task.logissue type=error]Failed after $max attempts: $*"
+                    return 1
+                  fi
+                  echo "Attempt $n failed, retrying in 5s..."; n=$((n+1)); sleep 5
+                done
+              }
+              login() { echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin; }
 
-      for IMG in $(forester.image) $(ml.image); do
-        docker push $DOCKERHUB_USERNAME/$IMG:$(appVersion)
-        docker push $DOCKERHUB_USERNAME/$IMG:latest
-      done
+              retry 3 login
 
-      docker logout
-    displayName: Docker login, build and push
-    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-    env:
-      DOCKERHUB_USERNAME: $(DOCKERHUB-USERNAME)
-      DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
+              docker build --build-arg APP_VERSION=$(appVersion) \
+                -t $DOCKERHUB_USERNAME/$(forester.image):$(appVersion) \
+                -t $DOCKERHUB_USERNAME/$(forester.image):latest \
+                foresterService
 
-  - script: docker builder prune -f --filter "until=24h"
-    displayName: Prune old build cache
-    condition: always()
+              docker build --build-arg APP_VERSION=$(appVersion) \
+                -t $DOCKERHUB_USERNAME/$(ml.image):$(appVersion) \
+                -t $DOCKERHUB_USERNAME/$(ml.image):latest \
+                mlService
 
-  - bash: |
-      git config user.name  "Nina First"
-      git config user.email "nfirst@algebra.hr"
-      git tag -a "v$(GitVersion.MajorMinorPatch)" -m "Release v$(GitVersion.MajorMinorPatch)"
-      git push origin "v$(GitVersion.MajorMinorPatch)"
-    displayName: Push git tag
-    condition: and(succeeded(), eq(variables['isNewVersion'], 'true'))
+              docker build \
+                -t $DOCKERHUB_USERNAME/$(mlflow.image):$(appVersion) \
+                -t $DOCKERHUB_USERNAME/$(mlflow.image):latest \
+                mlFlowServer
+
+              for IMG in $(forester.image) $(ml.image) $(mlflow.image); do
+                retry 3 docker push $DOCKERHUB_USERNAME/$IMG:$(appVersion)
+                retry 3 docker push $DOCKERHUB_USERNAME/$IMG:latest
+              done
+
+              docker logout
+            displayName: Docker login, build and push
+            condition: and(succeeded(), eq(variables['isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+            env:
+              DOCKERHUB_USERNAME: $(DOCKERHUB-USERNAME)
+              DOCKERHUB_TOKEN: $(DOCKERHUB-TOKEN)
+
+          - bash: |
+              git config user.name  "Azure Pipelines"
+              git config user.email "pipelines@example.com"
+              git tag -a "v$(appVersion)" -m "Release v$(appVersion)"
+              git push origin "v$(appVersion)"
+            displayName: Push git tag
+            condition: and(succeeded(), eq(variables['isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+          - bash: docker builder prune -f --filter "until=24h"
+            displayName: Prune old build cache
+            condition: always()
+
+  - template: templates/deploy.yml
+    parameters:
+      stageName: Dev
+      azdoEnvironment: Development
+      infisicalEnv: dev
+      composeProject: forester-dev
+      foresterPort: 18080
+      dependsOn: [Build]
+
+  - template: templates/deploy.yml
+    parameters:
+      stageName: Prod
+      azdoEnvironment: Production
+      infisicalEnv: prod
+      composeProject: forester-prod
+      foresterPort: 28080
+      dependsOn: [Build, Dev]

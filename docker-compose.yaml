@@ -19,6 +19,7 @@ services:
       - "8000:8000"
     environment:
       - MLFLOW_TRACKING_URI=http://mlflow-server:5001
+      - ML_SERVICE_API_KEY=${ML_SERVICE_API_KEY:?ML_SERVICE_API_KEY is not set}
     depends_on:
       mlflow-server:
         condition: service_healthy
@@ -41,6 +42,7 @@ services:
     environment:
       - FORESTER_DATA_DIR=/app/data
       - FASTAPI_URL=http://fastapi-container:8000/
+      - ML_SERVICE_API_KEY=${ML_SERVICE_API_KEY:?ML_SERVICE_API_KEY is not set}
     volumes:
       - ./forester-data:/app/data
     depends_on:

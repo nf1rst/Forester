@@ -1,7 +1,8 @@
 import os
+import secrets
 
 import mlflow.sklearn
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 from pydantic import BaseModel
@@ -57,6 +58,12 @@ class InputData(BaseModel):
     Soil_Type: int
 
 
+def require_api_key(x_api_key: str = Header(default="")):
+    expected = os.environ.get("ML_SERVICE_API_KEY", "")
+    if not expected or not secrets.compare_digest(x_api_key, expected):
+        raise HTTPException(status_code=401, detail="Invalid API key")
+
+
 @app.get("/health")
 def home():
     return {
@@ -70,7 +77,7 @@ def info():
     return {"model": model_name_alias}
 
 
-@app.post("/predict/single")
+@app.post("/predict/single", dependencies=[Depends(require_api_key)])
 def predict(data: InputData):
     if model is None:
         load_champion()
@@ -106,7 +113,7 @@ class BatchInputData(BaseModel):
     instances: list[InputData]
 
 
-@app.post("/predict/batch")
+@app.post("/predict/batch", dependencies=[Depends(require_api_key)])
 def predictBatch(data_list: BatchInputData):
     if model is None:
         load_champion()

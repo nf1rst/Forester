@@ -1,0 +1,80 @@
+parameters:
+  - name: stageName
+    type: string
+  - name: azdoEnvironment
+    type: string
+  - name: infisicalEnv
+    type: string
+  - name: composeProject
+    type: string
+  - name: foresterPort
+    type: number
+  - name: dependsOn
+    type: object
+    default: []
+
+stages:
+  - stage: ${{ parameters.stageName }}
+    displayName: Deploy to ${{ parameters.azdoEnvironment }}
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: and(succeeded(), eq(dependencies.Build.outputs['build.version.isNewVersion'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: deploy
+        displayName: Deploy ${{ parameters.azdoEnvironment }}
+        environment: ${{ parameters.azdoEnvironment }}
+        variables:
+          appVersion: $[ stageDependencies.Build.build.outputs['version.appVersion'] ]
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: InfisicalSecrets@0
+                  displayName: Fetch ${{ parameters.infisicalEnv }} secrets from Infisical
+                  inputs:
+                    infisicalConnection: Infisical-EU
+                    projectId: $(infisical.projectId)
+                    environment: ${{ parameters.infisicalEnv }}
+                    secretPath: /app
+
+                - bash: |
+                    PROJECT="${{ parameters.composeProject }}"
+                    ENVNAME="${{ parameters.azdoEnvironment }}"
+                    STATE_DIR="$HOME/.forester-deploy"; mkdir -p "$STATE_DIR"
+                    STATE_FILE="$STATE_DIR/$ENVNAME.version"
+                    PREV=$(cat "$STATE_FILE" 2>/dev/null || true)
+
+                    export DOCKERHUB_USER="$(dockerhub.user)"
+                    export FORESTER_PORT="${{ parameters.foresterPort }}"
+                    export FASTAPI_PORT=$((FORESTER_PORT + 1))
+                    export MLFLOW_PORT=$((FORESTER_PORT + 2))
+
+                    deploy() {
+                      APP_VERSION="$1" docker compose -p "$PROJECT" -f docker-compose.deploy.yaml pull &&
+                      APP_VERSION="$1" docker compose -p "$PROJECT" -f docker-compose.deploy.yaml up -d --wait
+                    }
+
+                    # smoke test: the service must answer AND report the version we just deployed
+                    smoke() {
+                      for i in $(seq 1 30); do
+                        if curl -fs "http://localhost:$FORESTER_PORT/version" | grep -q "$1"; then return 0; fi
+                        sleep 2
+                      done
+                      return 1
+                    }
+
+                    if deploy "$(appVersion)" && smoke "$(appVersion)"; then
+                      echo "$(appVersion)" > "$STATE_FILE"
+                      echo "Deployed $(appVersion) to $ENVNAME (previous: ${PREV:-none})"
+                    else
+                      echo "##vso[task.logissue type=error]Deploying $(appVersion) to $ENVNAME failed"
+                      if [ -n "$PREV" ]; then
+                        echo "Rolling back to $PREV"
+                        deploy "$PREV" || true
+                      fi
+                      exit 1
+                    fi
+                  displayName: Deploy, smoke test, roll back on failure
+                  env:
+                    ML_SERVICE_API_KEY: $(ML_SERVICE_API_KEY)
