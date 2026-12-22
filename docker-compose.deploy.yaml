@@ -1,7 +1,7 @@
 services:
   mlflow-server:
     image: ${DOCKERHUB_USER:?DOCKERHUB_USER is not set}/mlflow-server:${APP_VERSION:?APP_VERSION is not set}
-    restart: unless-stopped
+    restart: "no"
     ports:
       - "${MLFLOW_PORT:?MLFLOW_PORT is not set}:5001"
     volumes:
@@ -15,7 +15,7 @@ services:
 
   fastapi-container:
     image: ${DOCKERHUB_USER}/ml-service:${APP_VERSION}
-    restart: unless-stopped
+    restart: "no"
     ports:
       - "${FASTAPI_PORT:?FASTAPI_PORT is not set}:8000"
     environment:
@@ -32,7 +32,7 @@ services:
 
   forester-web-application:
     image: ${DOCKERHUB_USER}/forester-service:${APP_VERSION}
-    restart: unless-stopped
+    restart: "no"
     user: "0:0"
     entrypoint:
       - /bin/sh
