@@ -89,12 +89,29 @@ stages:
             displayName: Calculate version and check for existing tag
 
           - bash: |
-              if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+              # Azure DevOps does NOT stop a bash step when a command fails in the middle, so a failed
+              # push could still end "green". This makes any failing command fail the step.
+              set -euo pipefail
+
+              if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
                 echo "##vso[task.logissue type=error]Docker Hub secrets are empty. Check the key names in Infisical."
                 exit 1
               fi
 
-              echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+              # docker on WSL sometimes fails with "error getting credentials"; retry before giving up
+              retry() {
+                local n=1 max=$1; shift
+                until "$@"; do
+                  if [ "$n" -ge "$max" ]; then
+                    echo "##vso[task.logissue type=error]Failed after $max attempts: $*"
+                    return 1
+                  fi
+                  echo "Attempt $n failed, retrying in 5s..."; n=$((n+1)); sleep 5
+                done
+              }
+              login() { echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin; }
+
+              retry 3 login
 
               docker build --build-arg APP_VERSION=$(appVersion) \
                 -t $DOCKERHUB_USERNAME/$(forester.image):$(appVersion) \
@@ -112,8 +129,8 @@ stages:
                 mlFlowServer
 
               for IMG in $(forester.image) $(ml.image) $(mlflow.image); do
-                docker push $DOCKERHUB_USERNAME/$IMG:$(appVersion)
-                docker push $DOCKERHUB_USERNAME/$IMG:latest
+                retry 3 docker push $DOCKERHUB_USERNAME/$IMG:$(appVersion)
+                retry 3 docker push $DOCKERHUB_USERNAME/$IMG:latest
               done
 
               docker logout
