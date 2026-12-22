@@ -2,11 +2,7 @@
 
 Forester is a .NET application for prediction of cover types based on user inputs.
 
-
-
 The pipelines inside of the project are written for Azure Devops, as per subject requirements.
-
-
 
 ## Architecture 
 
@@ -168,8 +164,34 @@ This project includes DVC (GDrive)
 
 Then run `dvc pull` in the mlService/data
 
-##### Project start 
+#### Project start 
 
+Position youself in the project root, and make sure you are inside a virtual environement.
+
+```bash
+docker ps --format "table {{.Names}}\t{{.Ports}}" 
+
+export MLFLOW_TRACKING_URI=http://localhost:<mlflow-host-port> #get this from the previous command
+export TRAIN_DATA_PATH=$(pwd)/mlService/data/sample.csv
+export KNN_TRAIN_SIZE=56
+
+python mlService/app/train.py
+python mlService/app/promote.py
+```
+
+### Deployment 
+
+There are two environements in Azure Devops: Development and production
+
+Development ports: 
+- mlflow: 18082
+- forester-web-app: 18080
+- ml-service: 18081
+
+Production ports: 
+- mlflow: 28082
+- forester-web-app: 28080
+- ml-service: 28081
 
 # Author
 
