@@ -124,19 +124,42 @@ Permanently remove the containers at once by
 ```bash
 infisical run --projectId 07511ade-05f0-4ee0-b46f-2f710aa9ade2 --env=dev --path=/app -- docker compose down -v
 ```
+Check all of the running projects with 
+```bash
+docker compose ls -a
+```
 
-#### Registry fill
+Stop a project, but keep containers and data
+```bash
+docker compose -p <porject-name> stop
+```
+
+Remove containres and network, but keep data volumes 
+```bash
+docker project -p <project-name> down
+```
+
+
+Remove containres, netowrk and data
+```bash
+docker project -p <project-name> down -v
+```
+
+### Registry fill
+
+#### Local start 
+
 If there are no models available in the registry, run the train.py script inside the mlService/app in a venv:
 `python train.py`
 The script currently trains 4 models with tailored parameters: KNeighborsClassifier, RandomForrestClassifier, ExtraForestClassifier and LGBMClassifier 
 
 
-#### No champion
+##### No champion
 If there are models in the registry, but no champion, you can crown the first champion from inside mlService/app in a .venv
 `python promote.py`
 This script will crown the latest trained model if no champion exists, or compare the newly trained models's macro-f1 score again the current champion's. If the new macro-f1 + by at least 0.02 greater, a new champion is crowned
 
-#### Training data
+##### Training data
 This project includes DVC (GDrive)
 
  Set up the dvc locally by running
@@ -144,6 +167,9 @@ This project includes DVC (GDrive)
 `dvc remote modify --local storage gdrive_client_secret {your_client_secret}` 
 
 Then run `dvc pull` in the mlService/data
+
+##### Project start 
+
 
 # Author
 
