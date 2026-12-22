@@ -39,7 +39,7 @@ steps:
     inputs:
       command: test
       projects: "foresterService/Forester.TESTS/Forester.TESTS.csproj"
-      arguments: '-c $(buildConfiguration) --no-build --collect:"XPlat code coverage"'
+      arguments: '-c $(buildConfiguration) --no-build --settings $(Build.SourcesDirectory)/coverlet.runsettings  --collect:"XPlat code coverage"'
       publishTestResults: true
 
   - script: docker compose -f docker-compose.yaml up -d --build --wait
